@@ -6,7 +6,6 @@ import {graphSettings} from './shared/settings';
 import {ui, displayDefaults} from './shared/profile.js';
 import { archiveNode } from './shared/actions';
 import { createHostDirectory } from './client/metadata';
-import { runningColor } from './client/colors';
 import { mount } from './client/web';
 import { classificationGroups } from './client/presentation.js';
 
@@ -22,7 +21,7 @@ function Graph(view: PluginWorkspacePanelProps & {directory: ReturnType<typeof c
   const baseRevision = useRef<string | null>(null);
   const display = draft ?? (stored.status === 'ready' ? stored.values : displayDefaults);
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
-  const [detail, setDetail] = useState<{name:string;status:string;model:string|null;workspace:string;updated:string}|null>(null);
+  const [detail, setDetail] = useState<{name:string;role:string;status:string;model:string|null;workspace:string;updated:string}|null>(null);
   const currentRows = () => listed.map(row => ({...row,waiting:view.waiting.has(row.ref.id)}));
   const visibleRows = currentRows();
   const groups = classificationGroups(visibleRows,display);
@@ -76,17 +75,11 @@ function Graph(view: PluginWorkspacePanelProps & {directory: ReturnType<typeof c
     </Pressable>)}</ScrollView>;
   return <View style={{flex:1,minHeight:160,backgroundColor:colors.surface0}}>
     <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6,paddingHorizontal:12,paddingVertical:8,borderBottomWidth:1,borderBottomColor:colors.border}}>
-      {questionBadge}
       <Text style={{color:colors.foreground,fontSize:13,fontWeight:'600'}}>{ui.graph}</Text>
-      <Text style={{color:colors.foregroundMuted,backgroundColor:colors.surface1,borderRadius:5,paddingHorizontal:6,paddingVertical:3,fontSize:11}}>{ui.agentCount(visibleRows.length)}</Text>
-      {['role', 'status'].map(kind => <View key={kind} style={{flexDirection:'row',alignItems:'center',gap:3,borderLeftWidth:1,borderLeftColor:colors.border,paddingLeft:6}}>
-        {groups.filter(group => group.kind === kind).map(group => {
-          const runTone = runningColor(colors.surface0);
-          const chipColor = hoveredGroup === group.id ? colors.foreground
-            : !group.ids.length ? colors.foregroundMuted
-            : group.id === 'running' ? runTone
-            : group.id === 'unread' ? (runTone === '#268ae0' ? '#16A34A' : '#34D399') : colors.foregroundMuted;
-          const emphasized = hoveredGroup === group.id || (group.ids.length > 0 && (group.id === 'running' || group.id === 'unread'));
+      <View style={{flexDirection:'row',alignItems:'center',gap:3}}>
+        {groups.filter(group => group.id === 'running' || group.id === 'unread').map(group => {
+          const chipColor = group.id === 'unread' && group.ids.length ? '#3589E8' : colors.foreground;
+          const emphasized = hoveredGroup === group.id || group.ids.length > 0;
           return <Pressable key={group.id}
             onHoverIn={() => setHoveredGroup(group.id)} onHoverOut={() => setHoveredGroup(null)}
             accessibilityLabel={ui.groupCount(group.label,group.ids.length)}
@@ -94,13 +87,13 @@ function Graph(view: PluginWorkspacePanelProps & {directory: ReturnType<typeof c
             <Text style={{fontSize:11,color:chipColor,fontWeight:emphasized ? '600' : '400'}}>{group.label} {group.ids.length}</Text>
           </Pressable>;
         })}
-      </View>)}
+      </View>
     </View>
     <View ref={container} style={{flex:1,minHeight:100,overflow:'hidden'}}/>
     {detail && <View pointerEvents="none" style={{position:'absolute',bottom:12,left:12,right:12,maxWidth:390,padding:10,gap:5,borderRadius:8,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface1}}>
       <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
         <Text numberOfLines={1} style={{flex:1,fontSize:13,fontWeight:'600',color:colors.foreground}}>{detail.name}</Text>
-        <Text style={{fontSize:11,color:colors.foregroundMuted,backgroundColor:colors.surface2,paddingHorizontal:6,paddingVertical:3,borderRadius:5}}>{detail.status}</Text>
+        <Text style={{fontSize:11,color:colors.foregroundMuted,backgroundColor:colors.surface2,paddingHorizontal:6,paddingVertical:3,borderRadius:5}}>{detail.role} · {detail.status}</Text>
       </View>
       <Text numberOfLines={1} style={{fontSize:12,color:colors.foregroundMuted}}>{detail.model || ui.unknownModel} · {detail.workspace.split(/[\\/]/).filter(Boolean).pop()} · {detail.updated}</Text>
     </View>}

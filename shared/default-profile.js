@@ -10,11 +10,10 @@ export function smartLabel(title) {
   return chars.length > 10 ? chars.slice(0, 9).join('') + '…' : title;
 }
 export function modelStyle(model, provider) {
-  return {company: provider || '', tier: 'standard'};
-}
-export const gradients = [];
-export function fills(company, gradientPrefix, light) {
-  return light ? ['#77828A', '#D9DEE3'] : ['#99A7B6', '#536272'];
+  const tokens = (model || '').toLowerCase().split(/[^a-z0-9]+/);
+  const tier = tokens.some(token => ['fable', 'neon', 'astra', 'carbon'].includes(token)) ? 'flagship'
+    : tokens.some(token => ['haiku', 'luna'].includes(token)) ? 'light' : 'standard';
+  return {company: provider || '', tier};
 }
 
 export const displayDefaults = {
@@ -42,9 +41,9 @@ export const ui = {
   link: "Link strength",
   distance: "Link distance",
   roles: "Roles",
-  top: "Top (sun)",
-  delegating: "Delegating (ring)",
-  task: "Task (dot)",
+  top: "Top",
+  delegating: "Delegating",
+  task: "Task",
   name: "Name",
   titleRule: "Title rule",
   colors: "Model colors",

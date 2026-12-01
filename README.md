@@ -4,7 +4,7 @@
 
 *Example workspace recreated with sample data, English labels and custom provider colors.*
 
-Open **Agent Graph** in the workspace explorer to see the agents on the selected host. Edges connect parents to children. The graph sizes nodes by connection count. Drag a node to adjust the layout, or hover to see its title and highlight its neighbors. A rotating arc marks a running session and a small green dot marks an unread result. The default interface is in English.
+Open **Agent Graph** in the workspace explorer to see the agents on the selected host. Edges connect parents to children. The graph sizes nodes by connection count. Drag a node to adjust the layout, or hover to see its title and highlight its neighbors. A rotating arc marks a running session and a small blue dot marks an unread result. Solid, tinted and hollow nodes indicate flagship, mid-range and lightweight models. The top role uses a hexagon. The default interface is in English.
 
 ![Graph with sample agents](assets/graph.png)
 
@@ -23,7 +23,7 @@ The desktop/web panel draws the interactive graph. Native mobile clients show a 
 
 ![Graph settings with role rules and provider colors](assets/settings-public.png)
 
-Open the gear in the graph panel. Expand the layout, role or model color section. Top (sun) defaults to Orchestrator and matches titles starting with “Orchestrator”. Delegating (ring) defaults to Lead and matches titles containing “Lead” or agents with children. All remaining agents use Task (dot), named Worker by default. Empty rules disable title matching. Turn on provider colors to choose a color for Claude, GPT/Codex, Gemini and other providers.
+Open the gear in the graph panel. Expand the layout, role or model color section. Top defaults to Orchestrator and matches titles starting with “Orchestrator”. Delegating defaults to Lead and matches titles containing “Lead” or agents with children. All remaining agents use Task, named Worker by default. Empty rules disable title matching. Turn on provider colors to choose a color for Claude, GPT/Codex, Gemini and other providers.
 
 Edits preview immediately. Select **Save** to save them on the selected host. **Restore defaults** previews the installation defaults. **Refresh** fetches the agent list and metadata again. **Rearrange** starts a fresh layout.
 

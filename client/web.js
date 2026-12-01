@@ -4,7 +4,7 @@ import {settingsPanel, defaults, forceDefaults} from './settings-panel.js';
 import {ui, protectedId, protectedTitle} from '../shared/profile.js';
 import { runningColor } from './colors';
 import { smartLabel, withUnread, connectNodes, stateLabel } from './presentation.js';
-import { addNodeGradients, renderNode, questionBadgeGeometry, nodeRole, nodeState, labelOuterRadius } from './nodes.js';
+import { renderNode, questionBadgeGeometry, nodeRole, nodeState, labelOuterRadius } from './nodes.js';
 import { createSimulation, configure } from './physics.js';
 function graphLayout(agents, previous, width=520, height=850, settings=defaults) {
   const sorted = [...agents].sort((a,b)=>a.id.localeCompare(b.id));
@@ -102,8 +102,8 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
   // Paseo agent-stream/view.tsx container uses theme.colors.surface0.
   container.style.setProperty('--graph-bg',colors.surface0);
   container.style.background='var(--graph-bg)';
-  container.style.setProperty('--graph-edge',light?'#CBD5E1':'#364152');
-  container.style.setProperty('--graph-edge-trunk',light?'#94A3B8':'#55657D');
+  container.style.setProperty('--graph-edge',light?'#d5d5d3':'#404044');
+  container.style.setProperty('--graph-edge-trunk',light?'#a7a7a5':'#666669');
   container.style.setProperty('--graph-ink-featured',light?'#0F172A':'#F8FAFC');
   container.style.setProperty('--graph-ink-branch',light?'#1E293B':'#E2E8F0');
   container.style.setProperty('--graph-ink-leaf',light?'#475569':'#94A3B8');
@@ -111,10 +111,9 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
   container.style.setProperty('--graph-label-focus',light?'#1D4ED8':'#ABC2FF');
   container.style.setProperty('--graph-label-neighbor',light?'#1E3A8A':'#BDD0FF');
   const style=document.createElement('style');
-  style.textContent=".paseo-force svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:default}.paseo-force svg:active{cursor:default}.paseo-force .edge{stroke:var(--graph-edge);stroke-width:1.1;stroke-linecap:round}.paseo-force .edge.trunk{stroke:var(--graph-edge-trunk);stroke-width:1.75}.paseo-force .node .orbit{fill:none;stroke:var(--graph-blue);stroke-width:2.15;stroke-linecap:round;stroke-dasharray:68 32;animation:paseo-graph-spin .75s linear infinite;transform-box:fill-box;transform-origin:center}.paseo-force .node-label{paint-order:stroke;stroke:var(--graph-bg);stroke-width:3.6px;stroke-linejoin:round;pointer-events:none;fill:var(--graph-ink);font:12px \"Malgun Gothic\",sans-serif}.paseo-force .node-label.role-featured{font-weight:700;fill:var(--graph-ink-featured)}.paseo-force .node-label.role-branch{font-weight:600;fill:var(--graph-ink-branch)}.paseo-force .node-label.role-leaf{font-weight:450;fill:var(--graph-ink-leaf)}.paseo-force .node{cursor:default;outline:none}.paseo-force .node:focus{outline:none}.paseo-force .node:active{cursor:default}.paseo-force .node.faded{opacity:.42}.paseo-force .edge.faded{opacity:.28}.paseo-force .edge.nearby{stroke:var(--graph-cobalt);stroke-width:2.35;opacity:.95}.paseo-force .node-label.nearby{font-weight:650;fill:var(--graph-label-neighbor)}.paseo-force .node-label.focal{font-weight:700;fill:var(--graph-label-focus)}.paseo-force .node-label.faded{opacity:.42}";
-  style.textContent+='.paseo-force .hover-aura,.paseo-force .hover-ring{display:none}.paseo-force .node.nearby .hover-aura{display:block;fill:var(--graph-cobalt);opacity:.16}.paseo-force .node.focal .hover-aura{opacity:.20}.paseo-force .node.focal .hover-ring{display:block;fill:none;stroke:var(--graph-cobalt);stroke-width:1.95}';
+  style.textContent=".paseo-force svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:default}.paseo-force svg:active{cursor:default}.paseo-force .edge{stroke:var(--graph-edge);stroke-width:.9;stroke-linecap:round}.paseo-force .edge.trunk{stroke:var(--graph-edge-trunk);stroke-width:1.25}.paseo-force .node .orbit{fill:none;stroke-width:1.55;stroke-linecap:round;stroke-dasharray:58 42;animation:paseo-graph-spin .75s linear infinite;transform-box:fill-box;transform-origin:center}.paseo-force .node-label{paint-order:stroke;stroke:var(--graph-bg);stroke-width:3.6px;stroke-linejoin:round;pointer-events:none;fill:var(--graph-ink);font:12px Pretendard,\"Segoe UI\",\"Malgun Gothic\",sans-serif}.paseo-force .node-label.role-featured{font-weight:600;fill:var(--graph-ink-featured)}.paseo-force .node-label.role-branch{font-weight:500;fill:var(--graph-ink-branch)}.paseo-force .node-label.role-leaf{font-weight:400;fill:var(--graph-ink-leaf)}.paseo-force .node{cursor:default;outline:none}.paseo-force .node:focus{outline:none}.paseo-force .node:active{cursor:default}.paseo-force .node.faded{opacity:.42}.paseo-force .edge.faded{opacity:.28}.paseo-force .edge.nearby{stroke:var(--graph-cobalt);stroke-width:2.35;opacity:.95}.paseo-force .node-label.nearby{font-weight:650;fill:var(--graph-label-neighbor)}.paseo-force .node-label.focal{font-weight:700;fill:var(--graph-label-focus)}.paseo-force .node-label.faded{opacity:.42}";
+  style.textContent+='.paseo-force .hover-aura{display:none}.paseo-force .node.nearby .hover-aura{display:block;fill:var(--graph-cobalt);opacity:.16}.paseo-force .node.focal .hover-aura{opacity:.20}';
   style.textContent+='@keyframes paseo-graph-spin{to{transform:rotate(360deg)}}.paseo-force.paused .node.running .orbit{animation-play-state:paused}.paseo-force button:hover,.paseo-force summary:hover{background:var(--graph-hover)!important}.paseo-force summary{list-style:none}';
-  container.style.setProperty('--graph-blue',runningColor(colors.surface0));
   container.style.setProperty('--graph-hover',colors.surface2 || '#88888822');
   function visibility(){container.classList.toggle('paused',document.hidden || container.clientWidth<=0 || container.clientHeight<=0)}
   document.addEventListener('visibilitychange',visibility);
@@ -190,8 +189,8 @@ function drawGraph(mobile) {
   fitButton.onclick=()=>{
     if(!graph.nodes.length || container.clientWidth<=0 || container.clientHeight<=0)return;
     cancelAnimationFrame(fitAnimation);fitPending=false;
-    const left=Math.min(...graph.nodes.map(n=>n.x-labelOuterRadius(n))),right=Math.max(...graph.nodes.map(n=>n.x+labelOuterRadius(n)));
-    const top=Math.min(...graph.nodes.map(n=>n.y-labelOuterRadius(n))),bottom=Math.max(...graph.nodes.map(n=>n.y+labelOuterRadius(n)+14));
+    const {x:left,y:top,width,height}=frame.getBBox();
+    const right=left+width,bottom=top+height;
     const matrix=canvas.getScreenCTM(),rect=canvas.getBoundingClientRect();
     const center=new DOMPoint(rect.left+rect.width/2,rect.top+rect.height/2).matrixTransform(matrix.inverse());
     const targetZoom=Math.min(.9*rect.width/(right-left),.9*rect.height/(bottom-top),1.5)/matrix.a;
@@ -207,27 +206,30 @@ function drawGraph(mobile) {
     }
     fitAnimation=requestAnimationFrame(move);
   };
-  const gradientPrefix=addNodeGradients(canvas);
   frame=svgEl('g',{class:'camera'});canvas.append(frame);
   const edgeLayer=svgEl('g'),nodeLayer=svgEl('g'),labelLayer=svgEl('g',{class:'labels'});frame.append(edgeLayer,nodeLayer,labelLayer);
   const edges=graph.links.map(link=>{
     const el=svgEl('line',{class:'edge'});edgeLayer.append(el);return {...link,el};
   });
   let hovered=null,drag=null;
+  function showDetails(node) {
+    const agent=node.agent;
+    details({name:agent.name,role:settings[nodeRole(node)],status:stateLabel(agent.status),
+      model:agent.model,workspace:agent.workspace,updated:formatTime(agent.updated)});
+  }
   const views=graph.nodes.map(n=>{
     const a=n.agent,status=a.status.toLowerCase();
     const el=svgEl('g',{class:'node '+nodeState(a),tabindex:0,role:'button','aria-label':a.name});
     el.style.pointerEvents='none';
     const glyph=svgEl('g',{class:'glyph'});
-    renderNode(glyph,n,gradientPrefix,light);el.append(glyph);
+    renderNode(glyph,n,light);el.append(glyph);
     const label=svgEl('text',{class:'node-label',y:labelOuterRadius(n)+4,'text-anchor':'middle'});
     label.textContent=n.label;labelLayer.append(label);nodeLayer.append(el);
     el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();open(n.agent.ref)}};
     function enter(){
       if(drag)return;
       hovered=n;updateLabels();
-      const agent=n.agent;
-      details({name:agent.name,status:stateLabel(agent.status),model:agent.model,workspace:agent.workspace,updated:formatTime(agent.updated)});
+      showDetails(n);
     }
     function leave(){if(hovered===n){hovered=null;hideTip();updateLabels()}}
     el.onfocus=enter;el.onblur=leave;
@@ -238,16 +240,17 @@ function drawGraph(mobile) {
       const a=n.agent;
       el.setAttribute('class','node '+nodeState(a));
       el.setAttribute('aria-label',a.name);
-      renderNode(glyph,n,gradientPrefix,light);
+      renderNode(glyph,n,light);
       const chars=Array.from(a.name || a.id);
       label.textContent=smartLabel(a.name || a.id);
     }
     updateLabels();
-    if(hovered){const a=hovered.agent;details({name:a.name,status:stateLabel(a.status),model:a.model,workspace:a.workspace,updated:formatTime(a.updated)})}
+    if(hovered)showDetails(hovered);
   };
   updateLabels=()=>{
     const scale=canvas.getScreenCTM()?.a*zoom;
     if(!Number.isFinite(scale) || scale<=0)return;
+    const occupied = views.map(({n}) => ({x:n.x-n.radius,y:n.y-n.radius,w:2*n.radius,h:2*n.radius}));
     for(const {n,el,glyph,label} of views){
       if(n.agent.waiting){
         const {size,offset}=questionBadgeGeometry(n.radius,scale);
@@ -267,12 +270,27 @@ function drawGraph(mobile) {
       label.classList.toggle('focal',focal);
       label.classList.toggle('faded',active && !nearby);
       const targetPx=role==='featured'?13.8:role==='branch'?12.2:11;
-      label.style.fontSize=Math.max(targetPx,targetPx/scale)+'px';
-      label.style.strokeWidth=Math.max(3.4,3.4/scale)+'px';
+      label.style.fontSize=(targetPx/scale)+'px';
+      label.style.strokeWidth=(2/scale)+'px';
       label.style.display=nearby || role==='featured' || (role==='branch' && scale>=.42) || n.neighbors.size>=3 || scale>=1.05/(1+.055*n.neighbors.size)?'':'none';
       if(label.style.display!=='none'){
+        label.setAttribute('x',0);
         label.setAttribute('y',0);
-        label.setAttribute('y',labelOuterRadius(n)+2/scale+1.8-label.getBBox().y);
+        const {width:w,height:h,y:ascent} = label.getBBox();
+        const gap = labelOuterRadius(n) + 2/scale;
+        const offsets = [[0,gap+h/2],[gap+w/2,0],[-gap-w/2,0],[0,-gap-h/2]];
+        let best, lowest = Infinity;
+        for (const [cx,cy] of offsets) {
+          const x=n.x+cx-w/2, y=n.y+cy-h/2;
+          const overlap=occupied.reduce((sum,b)=>sum+
+            Math.max(0,Math.min(x+w,b.x+b.w)-Math.max(x,b.x)) *
+            Math.max(0,Math.min(y+h,b.y+b.h)-Math.max(y,b.y)),0);
+          if(overlap < lowest){best={x,y,w,h};lowest=overlap}
+          if(!overlap)break;
+        }
+        occupied.push(best);
+        label.setAttribute('x',best.x+w/2-n.x);
+        label.setAttribute('y',best.y-ascent-n.y);
       }
     }
     for(const {el,source,target} of edges){
@@ -287,15 +305,16 @@ function drawGraph(mobile) {
   function paint(){
     for(const {el,source,target} of edges){
       const dx=target.x-source.x,dy=target.y-source.y,distance=Math.max(1,Math.hypot(dx,dy));
-      el.setAttribute('x1',source.x+dx*source.radius/distance);el.setAttribute('y1',source.y+dy*source.radius/distance);
-      el.setAttribute('x2',target.x-dx*target.radius/distance);el.setAttribute('y2',target.y-dy*target.radius/distance);
+      el.setAttribute('x1',source.x+dx*(source.radius+3)/distance);el.setAttribute('y1',source.y+dy*(source.radius+3)/distance);
+      el.setAttribute('x2',target.x-dx*(target.radius+3)/distance);el.setAttribute('y2',target.y-dy*(target.radius+3)/distance);
     }
     for(const {n,el,label} of views){const transform='translate('+n.x+' '+n.y+')';el.setAttribute('transform',transform);label.setAttribute('transform',transform);}
   }
   function finish(){
+      updateLabels();
       if(fitPending && graph.nodes.length){
-        const left=Math.min(...graph.nodes.map(n=>n.x-labelOuterRadius(n))),right=Math.max(...graph.nodes.map(n=>n.x+labelOuterRadius(n)));
-        const top=Math.min(...graph.nodes.map(n=>n.y-labelOuterRadius(n))),bottom=Math.max(...graph.nodes.map(n=>n.y+labelOuterRadius(n)+14));
+        const {x:left,y:top,width,height}=frame.getBBox();
+        const right=left+width,bottom=top+height;
         const w=(right-left)/.85,h=(bottom-top)/.85;
         graph.viewBox=[(left+right-w)/2,(top+bottom-h)/2,w,h].join(' ');
         canvas.setAttribute('viewBox',graph.viewBox);zoom=1;pan={x:0,y:0};camera();fitPending=false;
