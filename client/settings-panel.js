@@ -32,9 +32,18 @@ export function settingsPanel(controls, edit, actions) {
     field(layout,key,name,'range',{min,max,step});
   }
   const roles = section(ui.roles);
-  for (const [key,name] of [['featured',ui.featured],['prefix',ui.prefix],['branch',ui.branch],
-    ['word',ui.word],['leaf',ui.leaf]]) {
-    field(roles,key,name,'text',{maxLength:key === 'prefix' || key === 'word' ? 80 : 48});
+  for (const [title, nameKey, ruleKey] of [
+    [ui.top, 'featured', 'prefix'],
+    [ui.delegating, 'branch', 'word'],
+    [ui.task, 'leaf', null],
+  ]) {
+    const group = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = title;
+    group.append(legend);
+    roles.append(group);
+    field(group, nameKey, ui.name, 'text', {maxLength:48});
+    if (ruleKey) field(group, ruleKey, ui.titleRule, 'text', {maxLength:80});
   }
   const colors = section(ui.colors);
   field(colors,'colored',ui.colored,'checkbox');

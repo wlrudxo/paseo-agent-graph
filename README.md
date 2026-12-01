@@ -23,11 +23,13 @@ The desktop/web panel draws the interactive graph. Native mobile clients show a 
 
 ![Graph settings with role rules and provider colors](assets/settings-public.png)
 
-Open the gear in the graph panel. Expand the layout, role or model color section. The root rule matches a title prefix, the parent rule matches a title fragment or an agent with children, and all remaining agents use the leaf label. Empty rules disable title matching. Turn on provider colors to choose a color for Claude, GPT/Codex, Gemini and other providers.
+Open the gear in the graph panel. Expand the layout, role or model color section. Top (sun) defaults to Orchestrator and matches titles starting with “Orchestrator”. Delegating (ring) defaults to Lead and matches titles containing “Lead” or agents with children. All remaining agents use Task (dot), named Worker by default. Empty rules disable title matching. Turn on provider colors to choose a color for Claude, GPT/Codex, Gemini and other providers.
 
 Edits preview immediately. Select **Save** to save them on the selected host. **Restore defaults** previews the installation defaults. **Refresh** fetches the agent list and metadata again. **Rearrange** starts a fresh layout.
 
 A local installation can supply its own defaults in `shared/profile.js`. Archive protection and the optional child relocation target are separate profile options. Relocation requires a Windows daemon with the Paseo CLI.
+
+For customization with an AI coding agent, see [AGENTS.md](AGENTS.md).
 
 ## Data and development
 

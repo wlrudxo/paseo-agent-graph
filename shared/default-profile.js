@@ -18,7 +18,7 @@ export function fills(company, gradientPrefix, light) {
 }
 
 export const displayDefaults = {
-  featured:'Root', branch:'Parent', leaf:'Leaf', prefix:'Root', word:'Parent', colored:false,
+  featured:'Orchestrator', branch:'Lead', leaf:'Worker', prefix:'Orchestrator', word:'Lead', colored:false,
   claude:'#ba7056', gpt:'#287d79', gemini:'#8069bd', other:'#77828a'
 };
 
@@ -42,11 +42,11 @@ export const ui = {
   link: "Link strength",
   distance: "Link distance",
   roles: "Roles",
-  featured: "Root label",
-  prefix: "Title starts with",
-  branch: "Parent label",
-  word: "Title contains",
-  leaf: "Leaf label",
+  top: "Top (sun)",
+  delegating: "Delegating (ring)",
+  task: "Task (dot)",
+  name: "Name",
+  titleRule: "Title rule",
   colors: "Model colors",
   colored: "Use provider colors",
   other: "Other",

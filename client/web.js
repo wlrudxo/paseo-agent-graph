@@ -149,6 +149,8 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
     .graph-settings[open]{box-shadow:0 2px 12px #0003;border:1px solid var(--graph-edge)}
     .graph-settings details{padding:4px;border-bottom:1px solid var(--graph-edge)}
     .graph-settings details summary{cursor:pointer;list-style:revert;padding:3px}
+    .graph-settings fieldset{border:0;margin:3px 0;padding:0}
+    .graph-settings legend{font-weight:600;padding:2px 3px}
     .graph-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px}
     .graph-settings input:not([type=checkbox]){width:92px;box-sizing:border-box}
     .graph-settings input[type=color]{height:20px}
