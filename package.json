@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/roles.test.js",
+    "test": "node --test tests/*.test.js",
     "typecheck": "tsc --noEmit",
     "bundle:force": "esbuild node_modules/d3-force/src/index.js --bundle --format=esm --outfile=client/vendor/d3-force.js"
   },

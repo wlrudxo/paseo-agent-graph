@@ -94,9 +94,6 @@ function formatTime(value){
   if(Number.isNaN(+date))return '';
   return (date.getMonth()+1)+'/'+date.getDate()+'('+ui.weekdays[date.getDay()]+') '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
 }
-export function isGraphVisible(container) {
-  return Platform.OS === 'web' && document.visibilityState !== 'hidden' && !!container && container.clientWidth > 0 && container.clientHeight > 0;
-}
 export function mount(container,open,details,colors,archive,actions={refresh:async()=>{},save:async()=>false,edit:(_values)=>{}}){
   if(Platform.OS!=='web')return;
   container.classList.add('paseo-force');
@@ -175,9 +172,8 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
     localStorage.setItem(storageKey,JSON.stringify({zoom,pan,viewBox:graph.viewBox,nodes:graph.nodes.map(n=>({id:n.agent.id,parent:n.agent.parent,x:n.x,y:n.y}))}));
   }
   const hideTip=()=>details(null);
-  let archivedIds=new Set();
   const nodeMenu=createNodeMenu(container,open,archive,ids=>{
-    for(const id of ids)archivedIds.add(id);
+    const archivedIds=new Set(ids);
     controller.update(graph.nodes.map(n=>n.agent).filter(a=>!archivedIds.has(a.ref.id)));
   });
 let fitPending=!saved,graph,zoom=saved?.zoom || 1,pan=saved?.pan || {x:0,y:0},frame,simulation,resize,fitAnimation=0;
@@ -380,7 +376,6 @@ function drawGraph(mobile) {
     },
     highlight(ids){highlightedIds=ids===null ? null : new Set(ids);if(ids!==null)hideTip();updateLabels()},
     update(rows){
-      rows=rows.filter(a=>!archivedIds.has(a.ref.id));
       if(container.clientWidth<=0 || container.clientHeight<=0){pendingRows=rows;return}
       pendingRows=null;
       if(!rows.length && !graph)return;
@@ -408,15 +403,18 @@ function drawGraph(mobile) {
     },
     dispose(){nodeMenu.dispose();document.removeEventListener('visibilitychange',visibility);pendingRows=null;save();simulation?.stop();cancelAnimationFrame(fitAnimation);resize?.disconnect();container.replaceChildren()}
   };
+  let resumeSimulation=false;
   resize=new ResizeObserver(()=>{
     visibility();
     if(container.clientWidth<=0 || container.clientHeight<=0){
+      resumeSimulation ||= !!simulation && simulation.alpha()>simulation.alphaMin();
       simulation?.alphaTarget(0).stop();
       for(const n of graph?.nodes || []){n.fx=null;n.fy=null}
       return;
     }
     if(pendingRows)controller.update(pendingRows);
     else updateLabels();
+    if(resumeSimulation){simulation?.restart();resumeSimulation=false;}
   });
   resize.observe(container);
   container.append(style,toolbar);
