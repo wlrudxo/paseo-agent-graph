@@ -1,3 +1,4 @@
+import {ui} from '../shared/profile.js';
 import {useLayoutEffect, useSyncExternalStore} from 'react';
 import {Pressable, ScrollView, Text} from 'react-native';
 import type {PluginClientContext, PluginScreenProps} from '@getpaseo/plugin/client';
@@ -8,9 +9,9 @@ const questionIcon = {svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
 
 export function QuestionBadge({count,onPress}: {count:number; onPress:()=>void}) {
   if (!count) return null;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`질문 ${count}개 열기`} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={ui.openQuestions(count)} onPress={onPress}
     style={{alignSelf:'flex-start',borderRadius:6,paddingHorizontal:12,paddingVertical:4,backgroundColor:questionRed}}>
-    <Text style={{color:'white',fontSize:14,fontWeight:'700'}}>질문 {count}</Text>
+    <Text style={{color:'white',fontSize:14,fontWeight:'700'}}>{ui.questions(count)}</Text>
   </Pressable>;
 }
 
@@ -35,15 +36,15 @@ export function startWaiting(client: PluginClientContext) {
         if (rows.has(id)) view.navigation?.openAgent({agentId:id,serverId:view.host.id});
       }
     },[view.params.agentId, view.navigation, view.host.id, rows]);
-    return <ScrollView>{rows.size === 0 && <Text style={{padding:12,color:view.theme.colors.foregroundMuted}}>답 대기 없음</Text>}
+    return <ScrollView>{rows.size === 0 && <Text style={{padding:12,color:view.theme.colors.foregroundMuted}}>{ui.noWaiting}</Text>}
       {[...rows].map(([id,title]) => <Pressable key={id} accessibilityRole="button" onPress={() => view.navigation?.openAgent({agentId:id,serverId:view.host.id})}>
         <Text style={{padding:12,color:view.theme.colors.foreground}}>{title}</Text>
       </Pressable>)}</ScrollView>;
   }
-  const removeScreen = client.addScreen({id:'questions',title:'답 기다리는 세션',Component:Screen});
+  const removeScreen = client.addScreen({id:'questions',title:ui.waitingTitle,Component:Screen});
   function syncButtons(countChanged: boolean) {
-    const label = `질문 ${waiting.size}`;
-    const title = `답 기다리는 세션 ${waiting.size}개`;
+    const label = ui.questions(waiting.size);
+    const title = ui.waitingCount(waiting.size);
     for (const [id,button] of buttons) if (!waiting.size || !workspaceIds.has(id)) {
       button.remove();
       buttons.delete(id);

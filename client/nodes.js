@@ -1,4 +1,4 @@
-import {gradients, fills, displayDefaults} from '../shared/profile.js';
+import {ui, gradients, fills, displayDefaults} from '../shared/profile.js';
 import { modelStyle, nodeRole, nodeState } from './presentation.js';
 export { modelStyle, nodeRole, nodeState } from './presentation.js';
 import { questionRed } from './colors';
@@ -66,7 +66,7 @@ export function renderNode(glyph, node, gradientPrefix, light = true) {
     badge.append(element('circle', {r:10, fill:questionRed, stroke:'var(--graph-bg)', 'stroke-width':1.6}));
     badge.append(element('path', {d:'M0,-5.3 V.9 M0,5 v.2', fill:'none', stroke:'white', 'stroke-width':2.65, 'stroke-linecap':'round'}));
     const title = element('title');
-    title.textContent = '답 대기';
+    title.textContent = ui.waiting;
     badge.append(title);
     glyph.append(badge);
   }

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { createNodeMenu } from './menu.js';
 import {settingsPanel, defaults, forceDefaults} from './settings-panel.js';
-import {protectedId, protectedTitle} from '../shared/profile.js';
+import {ui, protectedId, protectedTitle} from '../shared/profile.js';
 import { runningColor } from './colors';
 import { smartLabel, withUnread, connectNodes, stateLabel } from './presentation.js';
 import { addNodeGradients, renderNode, questionBadgeGeometry, nodeRole, nodeState, labelOuterRadius } from './nodes.js';
@@ -92,7 +92,7 @@ function svgEl(tag,attrs={}) {
 function formatTime(value){
   const date=new Date(value);
   if(Number.isNaN(+date))return '';
-  return (date.getMonth()+1)+'/'+date.getDate()+'('+['일','월','화','수','목','금','토'][date.getDay()]+') '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
+  return (date.getMonth()+1)+'/'+date.getDate()+'('+ui.weekdays[date.getDay()]+') '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
 }
 export function isGraphVisible(container) {
   return Platform.OS === 'web' && document.visibilityState !== 'hidden' && !!container && container.clientWidth > 0 && container.clientHeight > 0;
@@ -132,7 +132,7 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
   const toolbar=document.createElement('div');
   toolbar.style.cssText='position:absolute;right:8px;top:8px;z-index:2;display:flex;align-items:flex-start;gap:5px';
   const fitButton=document.createElement('button');
-  fitButton.title='전체 보기';fitButton.setAttribute('aria-label','전체 보기');
+  fitButton.title=ui.fit;fitButton.setAttribute('aria-label',ui.fit);
   fitButton.style.cssText='border:0;border-radius:5px;background:var(--graph-bg);color:var(--graph-ink);padding:6px;cursor:pointer';
   // Lucide Maximize; license retained in client/vendor/LUCIDE-LICENSE.txt.
   const icon=svgEl('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true});
@@ -141,7 +141,7 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
   fitButton.append(icon);
   const controls=document.createElement('details');
   controls.style.cssText='background:var(--graph-bg);color:var(--graph-ink);border-radius:6px;padding:6px;font:12px sans-serif';
-  const toggle=document.createElement('summary');toggle.textContent='⚙';toggle.setAttribute('aria-label','그래프 설정');toggle.title='그래프 설정';toggle.style.cursor='pointer';controls.append(toggle);
+  const toggle=document.createElement('summary');toggle.textContent='⚙';toggle.setAttribute('aria-label',ui.settings);toggle.title=ui.settings;toggle.style.cursor='pointer';controls.append(toggle);
   let settle=()=>{};
   controls.className='graph-settings';
   style.textContent += `
@@ -188,7 +188,7 @@ function drawGraph(mobile) {
   simulation?.stop();cancelAnimationFrame(fitAnimation);
   hideTip();nodeMenu.close();
   container.querySelector(':scope > svg')?.remove();
-  const canvas=svgEl('svg',{viewBox:graph.viewBox,role:'group','aria-label':'에이전트 관계도'});
+  const canvas=svgEl('svg',{viewBox:graph.viewBox,role:'group','aria-label':ui.graphDescription});
   fitButton.onclick=()=>{
     if(!graph.nodes.length || container.clientWidth<=0 || container.clientHeight<=0)return;
     cancelAnimationFrame(fitAnimation);fitPending=false;

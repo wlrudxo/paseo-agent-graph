@@ -1,4 +1,4 @@
-import {modelStyle, smartLabel, displayDefaults} from '../shared/profile.js';
+import {ui, modelStyle, smartLabel, displayDefaults} from '../shared/profile.js';
 export {modelStyle, smartLabel};
 export function nodeRole(node, settings = node.settings || displayDefaults) {
   const title = node.agent.name || '';
@@ -27,7 +27,7 @@ export function classificationGroups(rows, settings = displayDefaults) {
   connectNodes(nodes);
   const groups = [
     ...['featured','branch','leaf'].map(id => [id, settings[id] || displayDefaults[id], 'role']),
-    ['running', '실행 중', 'status'], ['unread', '미확인', 'status'], ['idle', '대기', 'status'], ['closed', '닫힘', 'status'],
+    ['running', ui.running, 'status'], ['unread', ui.unread, 'status'], ['idle', ui.idle, 'status'], ['closed', ui.closed, 'status'],
   ].map(([id, label, kind]) => ({id, label, kind, ids: []}));
   for (const n of nodes) {
     groups.find(g => g.id === nodeRole(n, settings)).ids.push(n.agent.id);
@@ -53,5 +53,5 @@ export function connectNodes(nodes) {
   return {index, links};
 }
 export function stateLabel(status) {
-  return {running: '실행 중', closed: '닫힘', permission: '승인 대기', error: '오류'}[status.toLowerCase()] || '대기';
+  return {running: ui.running, closed: ui.closed, permission: ui.permission, error: ui.error}[status.toLowerCase()] || ui.idle;
 }

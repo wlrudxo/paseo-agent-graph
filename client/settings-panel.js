@@ -1,4 +1,4 @@
-import {displayDefaults} from '../shared/profile.js';
+import {ui, displayDefaults} from '../shared/profile.js';
 
 export const forceDefaults = {center:1, repulsion:1, link:1, distance:100};
 export const defaults = {...displayDefaults, ...forceDefaults};
@@ -26,19 +26,19 @@ export function settingsPanel(controls, edit, actions) {
     label.append(caption, input);
     group.append(label);
   }
-  const layout = section('배치');
-  for (const [key,name,min,max,step] of [['center','중심 인력',0,4,.1],['repulsion','반발력',.1,4,.1],
-    ['link','링크 힘',.1,3,.1],['distance','링크 거리',30,240,5]]) {
+  const layout = section(ui.layout);
+  for (const [key,name,min,max,step] of [['center',ui.center,0,4,.1],['repulsion',ui.repulsion,.1,4,.1],
+    ['link',ui.link,.1,3,.1],['distance',ui.distance,30,240,5]]) {
     field(layout,key,name,'range',{min,max,step});
   }
-  const roles = section('역할');
-  for (const [key,name] of [['featured','중심 이름'],['prefix','제목 시작'],['branch','중간 이름'],
-    ['word','제목에 포함'],['leaf','말단 이름']]) {
+  const roles = section(ui.roles);
+  for (const [key,name] of [['featured',ui.featured],['prefix',ui.prefix],['branch',ui.branch],
+    ['word',ui.word],['leaf',ui.leaf]]) {
     field(roles,key,name,'text',{maxLength:key === 'prefix' || key === 'word' ? 80 : 48});
   }
-  const colors = section('모델 색');
-  field(colors,'colored','공급자별 색 사용','checkbox');
-  for (const [key,name] of [['claude','Claude'],['gpt','GPT/Codex'],['gemini','Gemini'],['other','기타']]) {
+  const colors = section(ui.colors);
+  field(colors,'colored',ui.colored,'checkbox');
+  for (const [key,name] of [['claude','Claude'],['gpt','GPT/Codex'],['gemini','Gemini'],['other',ui.other]]) {
     field(colors,key,name,'color');
   }
   function button(title, click) {
@@ -48,17 +48,17 @@ export function settingsPanel(controls, edit, actions) {
     controls.append(el);
     return el;
   }
-  const reset = button('배치 다시',()=>{});
-  const refresh = button('새로고침',async () => {
+  const reset = button(ui.relayout,()=>{});
+  const refresh = button(ui.refresh,async () => {
     refresh.disabled = true;
     try { await actions.refresh(); message.textContent = ''; }
-    catch { message.textContent = '새로고침 실패'; }
+    catch { message.textContent = ui.refreshFailed; }
     finally { refresh.disabled = false; }
   });
-  button('기본값으로',()=>edit({...defaults}));
-  const save = button('저장',async () => {
+  button(ui.defaults,()=>edit({...defaults}));
+  const save = button(ui.save,async () => {
     save.disabled = true;
-    try { message.textContent = await actions.save() ? '저장됨' : '저장 실패 · 다시 확인해 줘'; }
+    try { message.textContent = await actions.save() ? ui.saved : ui.saveFailed; }
     finally { save.disabled = false; }
   });
   const message = document.createElement('div');

@@ -2,9 +2,9 @@
 
 ![Paseo workspace with the conversation beside a customized agent graph](assets/workspace.png)
 
-*Example workspace recreated with sample data, English labels and a custom color profile.*
+*Example workspace recreated with sample data, English labels and custom provider colors.*
 
-Open **관계도** in the workspace explorer to see the agents on the selected host. Edges connect parents to children. The graph sizes nodes by connection count. Drag a node to adjust the layout, or hover to see its title and highlight its neighbors. A rotating arc marks a running session and a small green dot marks an unread result. The panel and its controls use Korean labels.
+Open **Agent Graph** in the workspace explorer to see the agents on the selected host. Edges connect parents to children. The graph sizes nodes by connection count. Drag a node to adjust the layout, or hover to see its title and highlight its neighbors. A rotating arc marks a running session and a small green dot marks an unread result. The default interface is in English.
 
 ![Graph with sample agents](assets/graph.png)
 
@@ -21,9 +21,11 @@ The desktop/web panel draws the interactive graph. Native mobile clients show a 
 
 ## Graph settings
 
+![Graph settings with role rules and provider colors](assets/settings-public.png)
+
 Open the gear in the graph panel. Expand the layout, role or model color section. The root rule matches a title prefix, the parent rule matches a title fragment or an agent with children, and all remaining agents use the leaf label. Empty rules disable title matching. Turn on provider colors to choose a color for Claude, GPT/Codex, Gemini and other providers.
 
-Edits preview immediately. Select **저장** to save them on the selected host. **기본값으로** previews the installation defaults. **새로고침** fetches the agent list and metadata again. **배치 다시** starts a fresh layout.
+Edits preview immediately. Select **Save** to save them on the selected host. **Restore defaults** previews the installation defaults. **Refresh** fetches the agent list and metadata again. **Rearrange** starts a fresh layout.
 
 A local installation can supply its own defaults in `shared/profile.js`. Archive protection and the optional child relocation target are separate profile options. Relocation requires a Windows daemon with the Paseo CLI.
 

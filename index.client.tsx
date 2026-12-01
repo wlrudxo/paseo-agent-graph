@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { getPaseoClient, useSettings, useRpc, useAgents, useAgent, type AgentRef, type PluginClientContext, type PluginWorkspacePanelProps } from '@getpaseo/plugin/client';
 import {graphSettings} from './shared/settings';
-import {displayDefaults} from './shared/profile.js';
+import {ui, displayDefaults} from './shared/profile.js';
 import { archiveNode } from './shared/actions';
 import { watchMetadata, applyMetadata, type AgentMetadata } from './client/metadata';
 import { runningColor } from './client/colors';
@@ -138,8 +138,8 @@ function Graph(view: PluginWorkspacePanelProps & {waiting: ReadonlyMap<string,st
   return <View style={{flex:1,minHeight:160,backgroundColor:colors.surface0}}>
     <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6,paddingHorizontal:12,paddingVertical:8,borderBottomWidth:1,borderBottomColor:colors.border}}>
       {questionBadge}
-      <Text style={{color:colors.foreground,fontSize:13,fontWeight:'600'}}>관계도</Text>
-      <Text style={{color:colors.foregroundMuted,backgroundColor:colors.surface1,borderRadius:5,paddingHorizontal:6,paddingVertical:3,fontSize:11}}>{visibleRows.length}개</Text>
+      <Text style={{color:colors.foreground,fontSize:13,fontWeight:'600'}}>{ui.graph}</Text>
+      <Text style={{color:colors.foregroundMuted,backgroundColor:colors.surface1,borderRadius:5,paddingHorizontal:6,paddingVertical:3,fontSize:11}}>{ui.agentCount(visibleRows.length)}</Text>
       {['role', 'status'].map(kind => <View key={kind} style={{flexDirection:'row',alignItems:'center',gap:3,borderLeftWidth:1,borderLeftColor:colors.border,paddingLeft:6}}>
         {groups.filter(group => group.kind === kind).map(group => {
           const runTone = runningColor(colors.surface0);
@@ -150,7 +150,7 @@ function Graph(view: PluginWorkspacePanelProps & {waiting: ReadonlyMap<string,st
           const emphasized = hoveredGroup === group.id || (group.ids.length > 0 && (group.id === 'running' || group.id === 'unread'));
           return <Pressable key={group.id}
             onHoverIn={() => setHoveredGroup(group.id)} onHoverOut={() => setHoveredGroup(null)}
-            accessibilityLabel={`${group.label} ${group.ids.length}개`}
+            accessibilityLabel={ui.groupCount(group.label,group.ids.length)}
             style={{paddingHorizontal:5,paddingVertical:3,borderRadius:5,opacity:group.ids.length ? 1 : .4,backgroundColor:hoveredGroup===group.id ? colors.surface2 : 'transparent'}}>
             <Text style={{fontSize:11,color:chipColor,fontWeight:emphasized ? '600' : '400'}}>{group.label} {group.ids.length}</Text>
           </Pressable>;
@@ -163,7 +163,7 @@ function Graph(view: PluginWorkspacePanelProps & {waiting: ReadonlyMap<string,st
         <Text numberOfLines={1} style={{flex:1,fontSize:13,fontWeight:'600',color:colors.foreground}}>{detail.name}</Text>
         <Text style={{fontSize:11,color:colors.foregroundMuted,backgroundColor:colors.surface2,paddingHorizontal:6,paddingVertical:3,borderRadius:5}}>{detail.status}</Text>
       </View>
-      <Text numberOfLines={1} style={{fontSize:12,color:colors.foregroundMuted}}>{detail.model || '모델 미확인'} · {detail.workspace.split(/[\\/]/).filter(Boolean).pop()} · {detail.updated}</Text>
+      <Text numberOfLines={1} style={{fontSize:12,color:colors.foregroundMuted}}>{detail.model || ui.unknownModel} · {detail.workspace.split(/[\\/]/).filter(Boolean).pop()} · {detail.updated}</Text>
     </View>}
     {refs.map(ref => <Observation key={ref.key} reference={ref} publish={publish}/>)}
   </View>;
@@ -171,6 +171,6 @@ function Graph(view: PluginWorkspacePanelProps & {waiting: ReadonlyMap<string,st
 
 export default function contribute(client: PluginClientContext) {
   const waiting = startWaiting(client);
-  const remove = client.addWorkspacePanel({id:'graph',title:'관계도',icon:'GitBranch',locations:['explorer'],Component: props => <Graph key={props.host.id} {...props} waiting={waiting.useWaiting()} openQuestions={waiting.openQuestions}/>});
+  const remove = client.addWorkspacePanel({id:'graph',title:ui.graph,icon:'GitBranch',locations:['explorer'],Component: props => <Graph key={props.host.id} {...props} waiting={waiting.useWaiting()} openQuestions={waiting.openQuestions}/>});
   return () => { waiting.stop(); return remove(); };
 }
