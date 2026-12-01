@@ -1,17 +1,18 @@
 import { Platform } from 'react-native';
 import { createNodeMenu } from './menu.js';
+import {settingsPanel, defaults, forceDefaults} from './settings-panel.js';
 import {protectedId, protectedTitle} from '../shared/profile.js';
 import { runningColor } from './colors';
 import { smartLabel, withUnread, connectNodes, stateLabel } from './presentation.js';
 import { addNodeGradients, renderNode, questionBadgeGeometry, nodeRole, nodeState, labelOuterRadius } from './nodes.js';
 import { createSimulation, configure } from './physics.js';
-function graphLayout(agents, previous, width=520, height=850) {
+function graphLayout(agents, previous, width=520, height=850, settings=defaults) {
   const sorted = [...agents].sort((a,b)=>a.id.localeCompare(b.id));
   const old = new Map(previous?.nodes.map(n=>[n.agent.id,n]) || []);
   const golden = Math.PI*(3-Math.sqrt(5));
   const nodes = sorted.map((agent,i)=>{
     const prior=old.get(agent.id), chars=Array.from(agent.name || agent.id);
-    return {agent, label:smartLabel(agent.name || agent.id),
+    return {agent, settings, label:smartLabel(agent.name || agent.id),
       x:prior?.x ?? Math.cos(i*golden)*Math.sqrt(i)*34,
       y:prior?.y ?? Math.sin(i*golden)*Math.sqrt(i)*64,
       vx:0, vy:0, fx:prior?.fx, fy:prior?.fy, neighbors:new Set()};
@@ -96,7 +97,7 @@ function formatTime(value){
 export function isGraphVisible(container) {
   return Platform.OS === 'web' && document.visibilityState !== 'hidden' && !!container && container.clientWidth > 0 && container.clientHeight > 0;
 }
-export function mount(container,open,details,colors,archive){
+export function mount(container,open,details,colors,archive,actions={refresh:async()=>{},save:async()=>false,edit:(_values)=>{}}){
   if(Platform.OS!=='web')return;
   container.classList.add('paseo-force');
   container.style.setProperty('--graph-ink',colors.foreground);
@@ -121,10 +122,12 @@ export function mount(container,open,details,colors,archive){
   function visibility(){container.classList.toggle('paused',document.hidden || container.clientWidth<=0 || container.clientHeight<=0)}
   document.addEventListener('visibilitychange',visibility);
   visibility();
-  const defaults={center:1,repulsion:1,link:1,distance:100};
-  const settingsKey='paseo-agent-graph-forces-v3';
-  let settings={...defaults};
-  try{Object.assign(settings,JSON.parse(localStorage.getItem(settingsKey)||'{}'))}catch{}
+  let legacy = {};
+  try {
+    const old = JSON.parse(localStorage.getItem('paseo-agent-graph-forces-v3') || '{}');
+    for (const key of Object.keys(forceDefaults)) if (Number.isFinite(old[key])) legacy[key] = old[key];
+  } catch {}
+  let settings = {...defaults, ...legacy};
   container.style.position='relative';
   const toolbar=document.createElement('div');
   toolbar.style.cssText='position:absolute;right:8px;top:8px;z-index:2;display:flex;align-items:flex-start;gap:5px';
@@ -138,18 +141,27 @@ export function mount(container,open,details,colors,archive){
   fitButton.append(icon);
   const controls=document.createElement('details');
   controls.style.cssText='background:var(--graph-bg);color:var(--graph-ink);border-radius:6px;padding:6px;font:12px sans-serif';
-  const toggle=document.createElement('summary');toggle.textContent='⚙';toggle.setAttribute('aria-label','배치 설정');toggle.title='배치 설정';toggle.style.cursor='pointer';controls.append(toggle);
+  const toggle=document.createElement('summary');toggle.textContent='⚙';toggle.setAttribute('aria-label','그래프 설정');toggle.title='그래프 설정';toggle.style.cursor='pointer';controls.append(toggle);
   let settle=()=>{};
-  for(const [key,title,min,max,step] of [['center','중심 인력',0,4,.1],['repulsion','반발력',.1,4,.1],['link','링크 힘',.1,3,.1],['distance','링크 거리',30,240,5]]){
-    const label=document.createElement('label');label.style.cssText='display:block;padding:5px';
-    const output=document.createElement('span');output.textContent=title+' '+settings[key];
-    const slider=document.createElement('input');slider.type='range';slider.min=min;slider.max=max;slider.step=step;slider.value=settings[key];slider.setAttribute('aria-label',title);
-    slider.style.display='block';
-    slider.oninput=()=>{settings[key]=Number(slider.value);output.textContent=title+' '+slider.value;localStorage.setItem(settingsKey,JSON.stringify(settings));settle()};
-    label.append(output,slider);controls.append(label);
-  }
+  controls.className='graph-settings';
+  style.textContent += `
+    .graph-settings{max-height:calc(100% - 16px);overflow:auto}
+    .graph-settings[open]{box-shadow:0 2px 12px #0003;border:1px solid var(--graph-edge)}
+    .graph-settings details{padding:4px;border-bottom:1px solid var(--graph-edge)}
+    .graph-settings details summary{cursor:pointer;list-style:revert;padding:3px}
+    .graph-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px}
+    .graph-settings input:not([type=checkbox]){width:92px;box-sizing:border-box}
+    .graph-settings input[type=color]{height:20px}
+    .graph-settings button{background:var(--graph-bg);color:var(--graph-ink);border:0;padding:4px;cursor:pointer}
+    .graph-settings button:disabled{opacity:.45}`;
+  toolbar.style.maxHeight='calc(100% - 16px)';
+  const panel=settingsPanel(controls, patch=>{
+    controller.configure({...settings,...patch});
+    actions.edit(settings);
+  },actions);
+  panel.sync(settings);
+  const reset=panel.reset;
   toolbar.append(fitButton,controls);
-  const reset=document.createElement('button');reset.textContent='↻ 배치 다시';reset.style.cssText='border:0;border-radius:5px;padding:6px 8px;color:var(--graph-ink);background:var(--graph-bg);cursor:pointer';controls.append(reset);
   const storageKey='paseo-agent-graph-positions-v4';
   let saved;
   try { saved=JSON.parse(localStorage.getItem(storageKey)||'null'); } catch { saved=null; }
@@ -175,7 +187,7 @@ function camera(){
 function drawGraph(mobile) {
   simulation?.stop();cancelAnimationFrame(fitAnimation);
   hideTip();nodeMenu.close();
-  container.replaceChildren();
+  container.querySelector(':scope > svg')?.remove();
   const canvas=svgEl('svg',{viewBox:graph.viewBox,role:'group','aria-label':'에이전트 관계도'});
   fitButton.onclick=()=>{
     if(!graph.nodes.length || container.clientWidth<=0 || container.clientHeight<=0)return;
@@ -283,7 +295,7 @@ function drawGraph(mobile) {
     for(const {n,el,label} of views){const transform='translate('+n.x+' '+n.y+')';el.setAttribute('transform',transform);label.setAttribute('transform',transform);}
   }
   function finish(){
-      if(fitPending){
+      if(fitPending && graph.nodes.length){
         const left=Math.min(...graph.nodes.map(n=>n.x-labelOuterRadius(n))),right=Math.max(...graph.nodes.map(n=>n.x+labelOuterRadius(n)));
         const top=Math.min(...graph.nodes.map(n=>n.y-labelOuterRadius(n))),bottom=Math.max(...graph.nodes.map(n=>n.y+labelOuterRadius(n)+14));
         const w=(right-left)/.85,h=(bottom-top)/.85;
@@ -297,7 +309,7 @@ function drawGraph(mobile) {
   settle=()=>{configure(simulation,graph,settings);wake()};
   reset.onclick=()=>{
     localStorage.removeItem(storageKey);saved=null;fitPending=true;
-    graph=graphLayout(graph.nodes.map(n=>n.agent),null,container.clientWidth,container.clientHeight);zoom=1;pan={x:0,y:0};
+    graph=graphLayout(graph.nodes.map(n=>n.agent),null,container.clientWidth,container.clientHeight,settings);zoom=1;pan={x:0,y:0};
     drawGraph(new Set(graph.nodes.map(n=>n.agent.id)));
   };
   const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(canvas.getScreenCTM().inverse());
@@ -343,13 +355,27 @@ function drawGraph(mobile) {
   };
   canvas.onpointerup=e=>{if(drag?.id===e.pointerId && drag.node && !drag.moved)open(drag.node.agent.ref)};
   canvas.onlostpointercapture=()=>{if(drag?.node){drag.node.fx=null;drag.node.fy=null;simulation.alphaTarget(0)}drag=null};
-  container.append(style,canvas,toolbar);camera();paint();
+  container.insertBefore(canvas,toolbar);camera();paint();
 
   if(mobile?.size && views.length)wake();
 }
 
 
   const controller={
+    configure(values){
+      const next={...defaults,...legacy,...values};
+      if (Object.keys(defaults).every(key=>settings[key]===next[key])) return;
+      const forceChanged=Object.keys(forceDefaults).some(key=>settings[key]!==next[key]);
+      settings=next;
+      panel.sync(settings);
+      if (graph) {
+        const prior=graph;
+        graph=graphLayout(prior.nodes.map(n=>n.agent),prior,container.clientWidth,container.clientHeight,settings);
+        graph.viewBox=prior.viewBox;
+        drawGraph();
+        if(forceChanged) settle();
+      }
+    },
     highlight(ids){highlightedIds=ids===null ? null : new Set(ids);if(ids!==null)hideTip();updateLabels()},
     update(rows){
       rows=rows.filter(a=>!archivedIds.has(a.ref.id));
@@ -359,7 +385,8 @@ function drawGraph(mobile) {
       const prior=graph || (saved && {viewBox:saved.viewBox,nodes:saved.nodes.map(n=>({...n,agent:{id:n.id,parent:n.parent}}))});
       const before=new Map(prior?.nodes.map(n=>[n.agent.id,n]) || []);
       rows=withUnread(rows);
-      if(graph && graph.nodes.length===rows.length && rows.every(a=>before.has(a.id)&&before.get(a.id).agent.parent===a.parent)){
+      if(graph && graph.nodes.length===rows.length && rows.every(a=>before.has(a.id)&&before.get(a.id).agent.parent===a.parent &&
+          nodeRole(before.get(a.id))===nodeRole({...before.get(a.id),agent:a}))){
         const byId=new Map(rows.map(a=>[a.id,a]));
         for(const n of graph.nodes)n.agent=byId.get(n.agent.id);
         updateMetadata();
@@ -372,7 +399,7 @@ function drawGraph(mobile) {
         const old=before.get(a.id);
         if(!old || old.agent.parent!==a.parent)mobile.add(a.id);
       }
-      graph=graphLayout(rows,prior,container.clientWidth,container.clientHeight);
+      graph=graphLayout(rows,prior,container.clientWidth,container.clientHeight,settings);
       if(prior)graph.viewBox=prior.viewBox;
       drawGraph(mobile);
       save();
@@ -390,5 +417,6 @@ function drawGraph(mobile) {
     else updateLabels();
   });
   resize.observe(container);
+  container.append(style,toolbar);
   return controller;
 }

@@ -16,7 +16,7 @@ export function applyMetadata<T extends {ref: {id: string}; name: string; parent
 }
 
 // Closed agents can retain stale app-directory snapshots; use the owned live list.
-export function watchMetadata(api: PaseoApi, hostId: string, publish: (id: string, metadata: AgentMetadata) => void, options: { visible?: () => boolean; refreshMs?: number } = {}) {
+export function watchMetadata(api: PaseoApi, hostId: string, publish: (id: string, metadata: AgentMetadata) => void, options: { visible?: () => boolean; refreshMs?: number; snapshot?: (agents: PaseoAgent[]) => void } = {}) {
   let stopped = false;
   const knownIds = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -35,22 +35,30 @@ export function watchMetadata(api: PaseoApi, hostId: string, publish: (id: strin
     }
   };
   // Metadata-only changes on closed agents are not always emitted by daemon 0.16.2.
+  let pending: Promise<void> | undefined;
+  async function fetchPages() {
+    let cursor: string | undefined;
+    const agents: PaseoAgent[] = [];
+    do {
+      const page = await api.agents.list({filter:{includeArchived:false},page:{limit:100,...(cursor ? {cursor} : {})}});
+      if (stopped) return;
+      agents.push(...page.entries.map(entry=>entry.agent));
+      cursor = page.pageInfo.nextCursor ?? undefined;
+    } while (cursor);
+    receive(agents.map(agent=>({agent})));
+    const present = new Set(agents.map(agent=>agent.id));
+    for (const id of knownIds) if (!present.has(id)) {
+      knownIds.delete(id);
+      publish(id,{title:null,parent:undefined,removed:true});
+    }
+    options.snapshot?.(agents);
+  }
+  function requestRefresh() {
+    return pending ??= fetchPages().finally(()=>{ pending = undefined; });
+  }
   async function refresh() {
     try {
-      if (!stopped && (options.visible?.() ?? true)) {
-        let cursor: string | undefined;
-        const present = new Set<string>();
-        do {
-          const page = await api.agents.list({filter:{includeArchived:false},page:{limit:100,...(cursor ? {cursor} : {})}});
-          for (const entry of page.entries) present.add(entry.agent.id);
-          receive(page.entries); cursor = page.pageInfo.nextCursor ?? undefined;
-        } while (cursor && !stopped);
-        // Reconcile only after all pages succeed: a partial page is not a removal.
-        if (!stopped) for (const id of knownIds) if (!present.has(id)) {
-          knownIds.delete(id);
-          publish(id, {title:null, parent:undefined, removed:true});
-        }
-      }
+      if (!stopped && (options.visible?.() ?? true)) await requestRefresh();
     } catch (error) {
       if (!stopped) console.warn('agent-graph metadata refresh', error);
     } finally {
@@ -80,7 +88,9 @@ export function watchMetadata(api: PaseoApi, hostId: string, publish: (id: strin
   }
   void start().catch(error => {
     if (!stopped) console.warn('agent-graph metadata', error);
-    stop();
+    unsubscribe?.(); release?.();
+    unsubscribe = undefined; release = undefined;
+    if (!stopped) timer = setTimeout(refresh, options.refreshMs ?? 5000);
   });
-  return stop;
+  return Object.assign(stop,{refresh:requestRefresh});
 }

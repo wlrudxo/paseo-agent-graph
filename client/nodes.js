@@ -1,4 +1,4 @@
-import {gradients, fills} from '../shared/profile.js';
+import {gradients, fills, displayDefaults} from '../shared/profile.js';
 import { modelStyle, nodeRole, nodeState } from './presentation.js';
 export { modelStyle, nodeRole, nodeState } from './presentation.js';
 import { questionRed } from './colors';
@@ -33,11 +33,20 @@ export function questionBadgeGeometry(radius, scale) {
 
 export function renderNode(glyph, node, gradientPrefix, light = true) {
   const { company, tier } = modelStyle(node.agent.model, node.agent.provider), role = nodeRole(node), state = nodeState(node.agent), r = node.radius;
-  const signature = [company, tier, role, state, node.agent.waiting, r.toFixed(2), light ? 'L' : 'D'].join(':');
+  const signature = [company, node.agent.provider, node.agent.model, tier, role, state, node.agent.waiting, r.toFixed(2), light ? 'L' : 'D'].join(':');
   if (glyph.getAttribute('data-style') === signature) return;
   glyph.setAttribute('data-style', signature);
   glyph.replaceChildren();
-  const [main, tint] = fills(company, gradientPrefix, light);
+  const settings = node.settings || displayDefaults;
+  const provider = [company, node.agent.provider, node.agent.model].join(' ').toLowerCase();
+  const key = ['claude','gpt','gemini'].includes(company) ? company : /claude|anthropic/.test(provider) ? 'claude' : /codex|openai|gpt/.test(provider) ? 'gpt'
+    : /gemini|google/.test(provider) ? 'gemini' : 'other';
+  const base = settings[key];
+  const [main, tint] = !settings.colored
+    ? (light ? ['#77828A','#D9DEE3'] : ['#99A7B6','#536272'])
+    : displayDefaults.colored && base === displayDefaults[key]
+      ? fills(key, gradientPrefix, light)
+      : [base, 'color-mix(in srgb, ' + base + (light ? ' 32%, white)' : ' 40%, #121820)')];
   glyph.append(element('circle', { class: 'halo', r: r + (role === 'featured' ? 8 : role === 'branch' ? 5.8 : 3.8), fill: 'var(--graph-bg)' }));
   glyph.append(element('circle', { class: 'hover-aura', r: r + (role === 'featured' ? 11.2 : role === 'branch' ? 8.8 : 5.8) }));
   glyph.append(element('circle', { class: 'hover-ring', r: r + (role === 'featured' ? 7.8 : role === 'branch' ? 5.8 : 3) }));

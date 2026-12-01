@@ -19,28 +19,16 @@ paseo plugin ls agent-graph
 
 The desktop/web panel draws the interactive graph. Native mobile clients show a list. Right-click a desktop node to open the conversation, copy its ID, or archive it. Archiving a running session can interrupt it. Archiving a subtree can affect multiple agents. Pending permission requests appear in the panel and workspace header.
 
-## Customize a local installation
+## Graph settings
 
-For a customizable installation, clone this repository and install the local checkout with `paseo plugin install ./paseo-agent-graph`.
+Open the gear in the graph panel. Expand the layout, role or model color section. The root rule matches a title prefix, the parent rule matches a title fragment or an agent with children, and all remaining agents use the leaf label. Empty rules disable title matching. Turn on provider colors to choose a color for Claude, GPT/Codex, Gemini and other providers.
 
-The default profile uses neutral colors and classifies nodes by whether they have children. To adjust labels or colors in a local checkout, keep the default exports in `shared/profile.js` and override individual functions. For example:
+Edits preview immediately. Select **저장** to save them on the selected host. **기본값으로** previews the installation defaults. **새로고침** fetches the agent list and metadata again. **배치 다시** starts a fresh layout.
 
-```js
-export * from './default-profile.js';
-
-export function smartLabel(title) {
-  return title.split(' | ')[0];
-}
-
-export function fills(company, gradientPrefix, light) {
-  return light ? ['#64748B', '#E2E8F0'] : ['#94A3B8', '#475569'];
-}
-```
-
-Reload the local plugin with `paseo plugin reload agent-graph`. The default profile also defines role groups, model styling, gradients and optional archive protection. A configured relocation destination enables moving children before archive. That optional action needs a Windows daemon and the Paseo CLI on its default local host.
+A local installation can supply its own defaults in `shared/profile.js`. Archive protection and the optional child relocation target are separate profile options. Relocation requires a Windows daemon with the Paseo CLI.
 
 ## Data and development
 
-The panel reads agent and workspace metadata from the connected Paseo host, including titles, relationships, model, working directory, activity and pending permissions. It stores layout and force controls in local browser storage. Archive actions use the daemon. The plugin has no external service or account requirement.
+The panel reads agent and workspace metadata from the connected Paseo host, including titles, relationships, model, working directory, activity and pending permissions. It stores node positions in local browser storage and saved panel settings on the host. Archive actions use the daemon. The plugin has no external service or account requirement.
 
 For development, run `npm ci` and `npm run typecheck`. The force simulation is included in the repository. Third-party notices are in `client/vendor/`.

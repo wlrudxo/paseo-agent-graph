@@ -1,5 +1,12 @@
-import {modelStyle, nodeRole, smartLabel, roleGroups} from '../shared/profile.js';
-export {modelStyle, nodeRole, smartLabel};
+import {modelStyle, smartLabel, displayDefaults} from '../shared/profile.js';
+export {modelStyle, smartLabel};
+export function nodeRole(node, settings = node.settings || displayDefaults) {
+  const title = node.agent.name || '';
+  if (settings.prefix && title.startsWith(settings.prefix)) return 'featured';
+  if ((settings.word && title.includes(settings.word)) ||
+      [...node.neighbors].some(other => other.agent.parent === node.agent.id)) return 'branch';
+  return 'leaf';
+}
 export function nodeState(agent) {
   const status = agent.status.toLowerCase();
   return status === 'running' ? 'running' : agent.unread ? 'unread' : 'idle';
@@ -15,15 +22,15 @@ export function withUnread(rows) {
   });
 }
 
-export function classificationGroups(rows) {
+export function classificationGroups(rows, settings = displayDefaults) {
   const nodes = withUnread(rows).map(agent => ({agent, neighbors: new Set()}));
   connectNodes(nodes);
   const groups = [
-    ...roleGroups.map(([id, label]) => [id, label, 'role']),
+    ...['featured','branch','leaf'].map(id => [id, settings[id] || displayDefaults[id], 'role']),
     ['running', '실행 중', 'status'], ['unread', '미확인', 'status'], ['idle', '대기', 'status'], ['closed', '닫힘', 'status'],
   ].map(([id, label, kind]) => ({id, label, kind, ids: []}));
   for (const n of nodes) {
-    groups.find(g => g.id === nodeRole(n)).ids.push(n.agent.id);
+    groups.find(g => g.id === nodeRole(n, settings)).ids.push(n.agent.id);
     const status = n.agent.status.toLowerCase();
     groups.find(g => g.id === (status === 'running' ? 'running' : status === 'closed' ? 'closed' : 'idle')).ids.push(n.agent.id);
     if (n.agent.unread) groups.find(g => g.id === 'unread').ids.push(n.agent.id);

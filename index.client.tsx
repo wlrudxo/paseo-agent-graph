@@ -1,7 +1,9 @@
 import { QuestionBadge, startWaiting } from './client/waiting-header';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { getPaseoClient, useRpc, useAgents, useAgent, type AgentRef, type PluginClientContext, type PluginWorkspacePanelProps } from '@getpaseo/plugin/client';
+import { getPaseoClient, useSettings, useRpc, useAgents, useAgent, type AgentRef, type PluginClientContext, type PluginWorkspacePanelProps } from '@getpaseo/plugin/client';
+import {graphSettings} from './shared/settings';
+import {displayDefaults} from './shared/profile.js';
 import { archiveNode } from './shared/actions';
 import { watchMetadata, applyMetadata, type AgentMetadata } from './client/metadata';
 import { runningColor } from './client/colors';
@@ -49,13 +51,32 @@ function Graph(view: PluginWorkspacePanelProps & {waiting: ReadonlyMap<string,st
   const graph = useRef<ReturnType<typeof mount>>(undefined);
   const rows = useRef(new Map<string, GraphRow>());
   const [revision, update] = useState(0);
+  const stored = useSettings(graphSettings);
+  type Display = ReturnType<typeof graphSettings.schema.parse>;
+  const [draft,setDraft] = useState<Display | null>(null);
+  const baseRevision = useRef<string | null>(null);
+  const display = draft ?? (stored.status === 'ready' ? stored.values : displayDefaults);
+  const watcher = useRef<ReturnType<typeof watchMetadata>>(undefined);
+  const [listed,setListed] = useState<Map<string,GraphRow> | null>(null);
   const [metadata, setMetadata] = useState<Map<string, AgentMetadata>>(new Map());
   useEffect(() => {
     setMetadata(new Map());
-    return watchMetadata(getPaseoClient(view.host.id), view.host.id, (id, value) => setMetadata(previous => {
+    const subscription = watchMetadata(getPaseoClient(view.host.id), view.host.id, (id, value) => setMetadata(previous => {
       if (previous.get(id)?.title === value.title && previous.get(id)?.parent === value.parent && previous.get(id)?.removed === value.removed) return previous;
       const next = new Map(previous); next.set(id, value); return next;
-    }), {visible: () => isGraphVisible(container.current)});
+    }), {visible: () => isGraphVisible(container.current), snapshot: agents => {
+      const next = new Map<string,GraphRow>();
+      for (const a of agents) {
+        if (a.background) continue;
+        const key = JSON.stringify([view.host.id,a.id]);
+        next.set(key,{id:key,ref:{kind:'agent',key,hostId:view.host.id,id:a.id},
+          name:a.title || a.id, provider:a.provider, model:a.model ?? null, status:a.status,
+          updated:a.updatedAt, workspace:a.cwd, attention:!!a.requiresAttention, reason:a.attentionReason ?? null});
+      }
+      setListed(next);
+    }});
+    watcher.current = subscription;
+    return subscription;
   }, [view.host.id]);
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
   const [detail, setDetail] = useState<{name:string;status:string;model:string|null;workspace:string;updated:string}|null>(null);
@@ -64,21 +85,46 @@ function Graph(view: PluginWorkspacePanelProps & {waiting: ReadonlyMap<string,st
     else rows.current.delete(id);
     update(n => n + 1);
   }, []);
-  const currentRows = () => [...rows.current.values()].filter(row => row.ref.hostId === view.host.id && !metadata.get(row.ref.id)?.removed)
+  const currentRows = () => [...new Map([...(listed ?? []),...rows.current]).values()].filter(row => row.ref.hostId === view.host.id && !metadata.get(row.ref.id)?.removed)
     .map(row => ({...applyMetadata(row, metadata),waiting:view.waiting.has(row.ref.id)}));
   const visibleRows = currentRows();
-  const groups = classificationGroups(visibleRows);
+  const groups = classificationGroups(visibleRows,display);
   const {colors} = view.theme;
   const navigation = useRef(view.navigation);
   navigation.current = view.navigation;
+  const actions = {
+    edit(values: Display) {
+      if (stored.status === 'ready') baseRevision.current ??= stored.revision;
+      setDraft(values);
+    },
+    async save() {
+      if (stored.status !== 'ready') return false;
+      const parsed = graphSettings.schema.safeParse(display);
+      if (!parsed.success) return false;
+      const ok = await stored.save(parsed.data,baseRevision.current ?? stored.revision);
+      if (ok) { baseRevision.current = null; setDraft(current=>current===draft ? null : current); }
+      return ok;
+    },
+    async refresh() {
+      await Promise.all([watcher.current?.refresh(),stored.reload()]);
+      baseRevision.current = null;
+    }
+  };
+  const callbacks = useRef(actions);
+  callbacks.current = actions;
   useEffect(() => {
     if (!container.current || Platform.OS !== 'web') return;
-    graph.current = mount(container.current, (ref: AgentRef) => navigation.current?.openAgent({agentId:ref.id,serverId:ref.hostId}), setDetail, colors, (input: Parameters<typeof invokeArchive>[0]) => archiveAction.current(input));
+    graph.current = mount(container.current, (ref: AgentRef) => navigation.current?.openAgent({agentId:ref.id,serverId:ref.hostId}), setDetail, colors, (input: Parameters<typeof invokeArchive>[0]) => archiveAction.current(input), {
+      edit:(values: Display)=>callbacks.current.edit(values),
+      save:()=>callbacks.current.save(), refresh:()=>callbacks.current.refresh(),
+    });
+    graph.current?.configure(display);
     graph.current?.update(currentRows());
     return () => { graph.current?.dispose(); graph.current = undefined; };
   }, [colors, view.host.id]);
-  useEffect(() => { graph.current?.update(currentRows()); }, [revision, view.host.id, metadata, view.waiting]);
-  useEffect(() => { graph.current?.highlight(hoveredGroup === null ? null : groups.find(g => g.id === hoveredGroup)?.ids || []); }, [hoveredGroup, revision, view.host.id, colors, metadata]);
+  useEffect(() => { graph.current?.configure(display); }, [display]);
+  useEffect(() => { graph.current?.update(currentRows()); }, [revision, view.host.id, metadata, listed, view.waiting]);
+  useEffect(() => { graph.current?.highlight(hoveredGroup === null ? null : groups.find(g => g.id === hoveredGroup)?.ids || []); }, [hoveredGroup, revision, view.host.id, colors, metadata, listed, display]);
   const questionBadge = <QuestionBadge count={view.waiting.size} onPress={() => {
     const first = view.waiting.keys().next().value;
     if (first && view.waiting.size === 1 && view.navigation) {
@@ -125,6 +171,6 @@ function Graph(view: PluginWorkspacePanelProps & {waiting: ReadonlyMap<string,st
 
 export default function contribute(client: PluginClientContext) {
   const waiting = startWaiting(client);
-  const remove = client.addWorkspacePanel({id:'graph',title:'관계도',icon:'GitBranch',locations:['explorer'],Component: props => <Graph {...props} waiting={waiting.useWaiting()} openQuestions={waiting.openQuestions}/>});
+  const remove = client.addWorkspacePanel({id:'graph',title:'관계도',icon:'GitBranch',locations:['explorer'],Component: props => <Graph key={props.host.id} {...props} waiting={waiting.useWaiting()} openQuestions={waiting.openQuestions}/>});
   return () => { waiting.stop(); return remove(); };
 }
