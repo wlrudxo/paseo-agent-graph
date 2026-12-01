@@ -1,4 +1,4 @@
-import {modelStyle, nodeRole, smartLabel, roleGroups} from '../profile.js';
+import {modelStyle, nodeRole, smartLabel, roleGroups} from '../shared/profile.js';
 export {modelStyle, nodeRole, smartLabel};
 export function nodeState(agent) {
   const status = agent.status.toLowerCase();

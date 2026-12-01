@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { createNodeMenu } from './menu.js';
-import {protectedId, protectedTitle} from '../profile.js';
+import {protectedId, protectedTitle} from '../shared/profile.js';
 import { runningColor } from './colors';
 import { smartLabel, withUnread, connectNodes, stateLabel } from './presentation.js';
 import { addNodeGradients, renderNode, questionBadgeGeometry, nodeRole, nodeState, labelOuterRadius } from './nodes.js';

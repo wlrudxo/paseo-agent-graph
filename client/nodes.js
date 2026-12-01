@@ -1,4 +1,4 @@
-import {gradients, fills} from '../profile.js';
+import {gradients, fills} from '../shared/profile.js';
 import { modelStyle, nodeRole, nodeState } from './presentation.js';
 export { modelStyle, nodeRole, nodeState } from './presentation.js';
 import { questionRed } from './colors';

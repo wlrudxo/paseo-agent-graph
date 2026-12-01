@@ -1,4 +1,7 @@
-import type { PaseoAgent, PaseoApi } from '@getpaseo/client';
+import type {getPaseoClient} from '@getpaseo/plugin/client';
+
+export type PaseoApi = ReturnType<typeof getPaseoClient>;
+export type PaseoAgent = Awaited<ReturnType<PaseoApi['agents']['list']>>['entries'][number]['agent'];
 
 // SDK 0.16.2 client/refs.js keys use JSON.stringify([hostId, id]).
 export type AgentMetadata = { title: string | null; parent: string | undefined; removed?: boolean };

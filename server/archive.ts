@@ -1,6 +1,8 @@
-import type { PaseoApi, PaseoAgent } from '@getpaseo/client';
-import {protectedId, protectedTitle, protectedMessage, missingTarget} from '../profile.js';
+import type {PluginHandlerContext} from '@getpaseo/plugin/server';
+import {protectedId, protectedTitle, protectedMessage, missingTarget} from '../shared/profile.js';
 
+type PaseoApi = PluginHandlerContext['paseo'];
+type PaseoAgent = Awaited<ReturnType<PaseoApi['agents']['list']>>['entries'][number]['agent'];
 type Mode = 'inspect' | 'single' | 'move' | 'all';
 export async function archiveSelection(api: PaseoApi, id: string, mode: Mode, confirmedRunning: boolean,
   reparent: (child: string, parent: string) => Promise<void>) {

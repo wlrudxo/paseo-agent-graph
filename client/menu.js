@@ -1,4 +1,4 @@
-import {protectedId, protectedTitle, protectedMessage, moveLabel} from '../profile.js';
+import {protectedId, protectedTitle, protectedMessage, moveLabel} from '../shared/profile.js';
 export function createNodeMenu(container, open, archive, removed) {
   let menu = null, busy = false;
   const close = () => { menu?.remove(); menu=null; };

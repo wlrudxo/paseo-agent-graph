@@ -23,10 +23,10 @@ The desktop/web panel draws the interactive graph. Native mobile clients show a 
 
 For a customizable installation, clone this repository and install the local checkout with `paseo plugin install ./paseo-agent-graph`.
 
-The default profile uses neutral colors and classifies nodes by whether they have children. To adjust labels or colors in a local checkout, keep the default exports in `profile.js` and override individual functions. For example:
+The default profile uses neutral colors and classifies nodes by whether they have children. To adjust labels or colors in a local checkout, keep the default exports in `shared/profile.js` and override individual functions. For example:
 
 ```js
-export * from './shared/default-profile.js';
+export * from './default-profile.js';
 
 export function smartLabel(title) {
   return title.split(' | ')[0];

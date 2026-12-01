@@ -1,5 +1,16 @@
-import type {OwnedSubscription, PaseoApi, PaseoAgent} from '@getpaseo/client';
-import type {SessionOutboundMessage} from '@getpaseo/protocol/messages';
+import type {PaseoAgent, PaseoApi} from './metadata';
+
+function subscribeAgents(api: PaseoApi) {
+  return api.agents.list({filter:{includeArchived:false},page:{limit:100},subscribe:{}});
+}
+
+type AgentSubscription = Awaited<ReturnType<typeof subscribeAgents>>['subscription'];
+type AgentObserver = Parameters<AgentSubscription['subscribe']>[0];
+type SessionOutboundMessage = Parameters<AgentObserver['update']>[0];
+type DirectorySubscription<T> = {
+  subscribe(observer: Omit<AgentObserver, 'snapshot'> & {snapshot(page: T): void}): () => void;
+  release(): Promise<void>;
+};
 
 type Change = readonly [string, string | undefined];
 type Page<T> = {entries: T[]; pageInfo: {nextCursor: string | null}};
@@ -7,7 +18,7 @@ type Page<T> = {entries: T[]; pageInfo: {nextCursor: string | null}};
 // The SDK replays a fresh first page on reconnect. Keep live changes newer than
 // any outstanding continuation pages, including removals.
 function observe<T>(
-  open: () => Promise<{subscription: OwnedSubscription<Page<T>>}>,
+  open: () => Promise<{subscription: DirectorySubscription<Page<T>>}>,
   more: (cursor: string) => Promise<Page<T>>,
   entry: (value: T) => Change,
   delta: (event: SessionOutboundMessage) => Change | undefined,
@@ -84,7 +95,7 @@ export function watchWaiting(api: PaseoApi, publish: (rows: Map<string,string>) 
     agent.id, !agent.archivedAt && agent.pendingPermissions.length > 0 ? (agent.title || agent.id) : undefined,
   ];
   const agents = observe(
-    () => api.agents.list({filter,page:{limit:100},subscribe:{}}),
+    () => subscribeAgents(api),
     cursor => api.agents.list({filter,page:{limit:100,cursor}}),
     ({agent}) => agentChange(agent),
     event => {
