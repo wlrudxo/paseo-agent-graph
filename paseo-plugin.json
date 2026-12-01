@@ -1,0 +1,12 @@
+{
+  "id": "agent-graph",
+  "name": "Agent Graph",
+  "description": "Explore parent-child agent relationships and session activity in a Paseo workspace.",
+  "media": [
+    "assets/workspace.png",
+    "assets/graph.png"
+  ],
+  "requirements": {
+    "paseo": ">=0.16.2"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "paseo-agent-graph",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "bundle:force": "esbuild node_modules/d3-force/src/index.js --bundle --format=esm --outfile=client/vendor/d3-force.js"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.16.2",
+    "@types/react": "~19.2.0",
+    "d3-force": "3.0.0",
+    "esbuild": "^0.28.2",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3"
+  },
+  "description": "Explore parent-child agent relationships and session activity in a Paseo workspace.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wlrudxo/paseo-agent-graph.git"
+  },
+  "license": "MIT"
+}
