@@ -1,30 +1,46 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {classificationGroups} from '../client/presentation.js';
+import {graphRow} from '../client/metadata.ts';
+import {classificationGroups, connectNodes} from '../client/presentation.js';
 import {displayDefaults} from '../shared/default-profile.js';
 
-const rows = [
-  ['a', 'Orchestrator Lead'],
-  ['b', 'Design Lead'],
-  ['c', 'Design'],
-  ['d', 'Draft', 'c'],
-  ['e', 'Former Orchestrator'],
-].map(([id,name,parent]) => ({id,name,parent,status:'idle'}));
+const samples = [
+  ['hub', 'Draft', 'hub'],
+  ['lead', 'Orchestrator', 'lead'],
+  ['worker', 'Orchestrator', 'worker'],
+  ['advisor', 'Design Lead', 'advisor'],
+  ['guard', 'Orchestrator', 'guard'],
+  ['other', 'Design Lead', 'other'],
+  ['exact', 'Orchestrator'],
+  ['fragment', 'Orchestrator Lead'],
+  ['parent', 'Orchestrator address'],
+  ['child', 'Draft'],
+];
+const rows = samples.map(([id, title, role]) => graphRow({
+  id, title, status:'idle',
+  labels:{role, 'paseo.parent-agent-id':id === 'child' ? 'parent' : undefined},
+}, 'host'));
 
 function roles(settings) {
-  return classificationGroups(rows, settings).filter(g => g.kind === 'role')
-    .map(g => [g.label, g.ids]);
+  return classificationGroups(rows, settings).filter(group => group.kind === 'role')
+    .map(group => [group.label, group.ids.map(id => JSON.parse(id)[1])]);
 }
 
-test('prefix takes precedence, delegates match a fragment or children, others are tasks', () => {
+test('SDK role labels override title rules and delegation preserves worker edges', () => {
   assert.deepEqual(roles(displayDefaults), [
-    ['Orchestrator',['a']], ['Lead',['b','c']], ['Worker',['d','e']],
+    ['Orchestrator',['hub','exact']], ['Lead',['lead','fragment']],
+    ['Worker',['worker','advisor','guard','other','parent','child']],
   ]);
+  const nodes = rows.map(agent => ({agent, neighbors:new Set()}));
+  const {links} = connectNodes(nodes);
+  assert.deepEqual(links.map(({source,target}) => [source.agent.ref.id,target.agent.ref.id]), [['parent','child']]);
+  assert.equal(links[0].source.neighbors.size, 1);
 });
 
-test('custom names and empty title rules still classify by children', () => {
+test('renaming groups and disabling title rules preserves labeled roles', () => {
   const custom = {...displayDefaults, featured:'Chair', branch:'Editor', leaf:'Author', prefix:'', word:''};
   assert.deepEqual(roles(custom), [
-    ['Chair',[]], ['Editor',['c']], ['Author',['a','b','d','e']],
+    ['Chair',['hub']], ['Editor',['lead']],
+    ['Author',['worker','advisor','guard','other','exact','fragment','parent','child']],
   ]);
 });

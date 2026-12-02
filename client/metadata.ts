@@ -10,7 +10,7 @@ export function graphRow(agent: PaseoAgent, hostId: string) {
   const parentHost = agent.labels?.['paseo.parent-server-id']?.trim() || hostId;
   return {
     id:key, ref, parent:parentId ? JSON.stringify([parentHost,parentId]) : undefined,
-    name:agent.title || agent.id, provider:agent.provider, model:agent.model ?? null,
+    role:agent.labels?.role, name:agent.title || agent.id, provider:agent.provider, model:agent.model ?? null,
     status:agent.status, updated:agent.updatedAt, workspace:agent.cwd,
     attention:!!agent.requiresAttention, reason:agent.attentionReason ?? null,
   };

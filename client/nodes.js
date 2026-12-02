@@ -14,7 +14,7 @@ export function questionBadgeGeometry(radius, scale) {
 }
 
 export function renderNode(glyph, node, light = true) {
-  const { company, tier } = modelStyle(node.agent.model, node.agent.provider), role = nodeRole(node), state = nodeState(node.agent), r = node.radius;
+  const { company, tier } = modelStyle(node.agent.model, node.agent.provider), role = nodeRole(node.agent, node.settings), state = nodeState(node.agent), r = node.radius;
   const signature = [company, node.agent.provider, node.agent.model, tier, role, state, node.agent.waiting, r.toFixed(2), light ? 'L' : 'D'].join(':');
   if (glyph.getAttribute('data-style') === signature) return;
   glyph.setAttribute('data-style', signature);

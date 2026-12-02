@@ -19,7 +19,7 @@ function graphLayout(agents, previous, width=520, height=850, settings=defaults)
   });
   const {index, links}=connectNodes(nodes);
   for(const n of nodes){
-    const role=nodeRole(n),base=4+2*Math.pow(n.neighbors.size,.76);
+    const role=nodeRole(n.agent,settings),base=4+2*Math.pow(n.neighbors.size,.76);
     n.radius=Math.min(24,role==='featured'?Math.max(13,base):role==='branch'?Math.max(7.6,base):base);
   }
   const children=new Map(nodes.map(n=>[n,[]]));
@@ -214,7 +214,7 @@ function drawGraph(mobile) {
   let hovered=null,drag=null;
   function showDetails(node) {
     const agent=node.agent;
-    details({name:agent.name,role:settings[nodeRole(node)],status:stateLabel(agent.status),
+    details({name:agent.name,role:settings[nodeRole(node.agent,settings)],status:stateLabel(agent.status),
       model:agent.model,workspace:agent.workspace,updated:formatTime(agent.updated)});
   }
   const views=graph.nodes.map(n=>{
@@ -256,7 +256,7 @@ function drawGraph(mobile) {
         const {size,offset}=questionBadgeGeometry(n.radius,scale);
         glyph.querySelector('.question-badge').setAttribute('transform',`translate(${offset},${offset}) scale(${size/10})`);
       }
-      const role=nodeRole(n);
+      const role=nodeRole(n.agent,settings);
       const focal=highlightedIds ? highlightedIds.has(n.agent.id) : hovered===n;
       const nearby=highlightedIds ? focal : hovered===n || hovered?.neighbors.has(n);
       const active=highlightedIds!==null || !!hovered;
@@ -294,7 +294,7 @@ function drawGraph(mobile) {
       }
     }
     for(const {el,source,target} of edges){
-      const trunk=nodeRole(source)!=='leaf' && nodeRole(target)!=='leaf';
+      const trunk=nodeRole(source.agent,settings)!=='leaf' && nodeRole(target.agent,settings)!=='leaf';
       const connected=highlightedIds ? highlightedIds.has(source.agent.id) && highlightedIds.has(target.agent.id) : hovered===source || hovered===target;
       el.classList.toggle('trunk',trunk);
       el.classList.toggle('faded',(highlightedIds!==null || !!hovered) && !connected);
@@ -402,7 +402,7 @@ function drawGraph(mobile) {
       const before=new Map(prior?.nodes.map(n=>[n.agent.id,n]) || []);
       rows=withUnread(rows);
       if(graph && graph.nodes.length===rows.length && rows.every(a=>before.has(a.id)&&before.get(a.id).agent.parent===a.parent &&
-          nodeRole(before.get(a.id))===nodeRole({...before.get(a.id),agent:a}))){
+          nodeRole(before.get(a.id).agent,settings)===nodeRole(a,settings))){
         const byId=new Map(rows.map(a=>[a.id,a]));
         for(const n of graph.nodes)n.agent=byId.get(n.agent.id);
         updateMetadata();

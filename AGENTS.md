@@ -6,7 +6,7 @@ For a change on one host, start in the graph's gear panel. **Save** writes the `
 
 | Request | Where to change it |
 | --- | --- |
-| Role names or title rules | Gear → Roles. Top defaults to Orchestrator (prefix), Delegating to Lead (title contains the word or the agent has children), Task to Worker (fallback). For installation defaults, override `displayDefaults`. Classification is in `client/presentation.js`. |
+| Role names or title rules | Gear → Roles. The agent role label takes precedence. For unlabeled agents, Top matches the exact title, Delegating matches a title fragment, and Task is the fallback. For installation defaults, override `displayDefaults`. Classification is in `client/presentation.js`. |
 | Provider colors | Gear → Model colors. For installation defaults, use `displayDefaults`. |
 | UI wording | Override `ui` in the local profile. Change public English wording in the default profile. |
 | Layout forces | Gear → Layout. Shipped force defaults are in `client/settings-panel.js`; simulation behavior is in `client/physics.js`. |
