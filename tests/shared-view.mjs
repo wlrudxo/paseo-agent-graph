@@ -90,4 +90,3 @@ try {
   assert.equal(await badge.isVisible(),false);
   console.log('Two windows + two workspace panels: wheel, pan, release-only drag, restore, remount and width guide passed');
 } finally {await browser.close();}
-

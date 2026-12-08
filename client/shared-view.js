@@ -43,4 +43,3 @@ export function sameTopology(nodes, rows) {
   const parents = new Map(nodes.map(n => [n.id,n.parent]));
   return rows.every(a => parents.has(a.id) && parents.get(a.id) === a.parent);
 }
-

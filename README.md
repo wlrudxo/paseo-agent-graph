@@ -27,7 +27,9 @@ Open the gear in the graph panel. Expand the layout, role or model color section
 
 Panels on the same host share node positions, zoom and pan. Switching workspaces restores the same view. Choose **Use current width ratio** to remember how much of the window the panel occupies. As you drag a divider, a green width indicator shows when you are within half a percentage point of that ratio.
 
-Edits preview immediately. Select **Save** to save them on the selected host. **Restore defaults** previews the installation defaults. **Refresh** fetches the agent list and metadata again. **Rearrange** starts a fresh layout.
+Edits preview immediately. Select **Save** to save them on the selected host. **Restore defaults** previews the installation defaults. **Refresh** fetches the agent list and metadata again. **Rearrange** starts a fresh layout. When a parent changes, the edge updates in place. Adding or removing agents lets the layout settle again.
+
+When updating from 0.2.x, repulsion starts at the new default of 0.8. The slider now applies a weaker force at each step. Adjust it in **Layout** and select **Save** to store a new value. Other saved settings carry over.
 
 A local installation can supply its own defaults in `shared/profile.js`. Archive protection and the optional child relocation target are separate profile options. Relocation requires a Windows daemon with the Paseo CLI.
 
@@ -37,4 +39,4 @@ For customization with an AI coding agent, see [AGENTS.md](AGENTS.md).
 
 The panel reads agent and workspace metadata from the connected Paseo host, including titles, relationships, model, working directory, activity and pending permissions. It stores node positions, camera settings and the reference panel width ratio in local browser storage and saved panel settings on the host. Archive actions use the daemon. The plugin has no external service or account requirement.
 
-For development, run `npm ci` and `npm run typecheck`. The force simulation is included in the repository. Third-party notices are in `client/vendor/`.
+For development, run `npm ci`, `npm run typecheck` and `npm test`. The optional headless Chrome checks are `tests/removal.mjs`, `tests/shared-view.mjs` and `tests/unread-dot.mjs`. Run each with Node and pass the module URL of a local Playwright installation as its first argument. The force simulation is included in the repository. Third-party notices are in `client/vendor/`.
