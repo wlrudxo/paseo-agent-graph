@@ -11,8 +11,8 @@ export function smartLabel(title) {
 }
 export function modelStyle(model, provider) {
   const tokens = (model || '').toLowerCase().split(/[^a-z0-9]+/);
-  const tier = tokens.some(token => ['fable', 'neon', 'astra', 'carbon'].includes(token)) ? 'flagship'
-    : tokens.some(token => ['haiku', 'luna'].includes(token)) ? 'light' : 'standard';
+  const tier = tokens.some(token => ['fable', 'neon', 'astra', 'carbon', 'argon'].includes(token)) ? 'flagship'
+    : tokens.some(token => ['sonnet', 'haiku', 'luna'].includes(token)) ? 'light' : 'standard';
   return {company: provider || '', tier};
 }
 
@@ -22,6 +22,8 @@ export const displayDefaults = {
 };
 
 export const ui = {
+  referenceWidth:'Use current width ratio',
+  tiers: {flagship:'Flagship', standard:'Standard', light:'Light'},
   graph: "Agent Graph",
   invalidId: "Invalid session ID.",
   unknownModel: "Unknown model",

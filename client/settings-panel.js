@@ -1,6 +1,6 @@
 import {ui, displayDefaults} from '../shared/profile.js';
 
-export const forceDefaults = {center:1, repulsion:1, link:1, distance:100};
+export const forceDefaults = {center:1, repulsionV2:.8, link:1, distance:100};
 export const defaults = {...displayDefaults, ...forceDefaults};
 
 export function settingsPanel(controls, edit, actions) {
@@ -27,7 +27,7 @@ export function settingsPanel(controls, edit, actions) {
     group.append(label);
   }
   const layout = section(ui.layout);
-  for (const [key,name,min,max,step] of [['center',ui.center,0,4,.1],['repulsion',ui.repulsion,.1,4,.1],
+  for (const [key,name,min,max,step] of [['center',ui.center,0,4,.1],['repulsionV2',ui.repulsion,.1,4,.1],
     ['link',ui.link,.1,3,.1],['distance',ui.distance,30,240,5]]) {
     field(layout,key,name,'range',{min,max,step});
   }

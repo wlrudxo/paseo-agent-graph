@@ -21,7 +21,7 @@ function Graph(view: PluginWorkspacePanelProps & {directory: ReturnType<typeof c
   const baseRevision = useRef<string | null>(null);
   const display = draft ?? (stored.status === 'ready' ? stored.values : displayDefaults);
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
-  const [detail, setDetail] = useState<{name:string;role:string;status:string;model:string|null;workspace:string;updated:string}|null>(null);
+  const [detail, setDetail] = useState<{name:string;role:string;status:string;model:string|null;tier:string;workspace:string;updated:string}|null>(null);
   const currentRows = () => listed.map(row => ({...row,waiting:view.waiting.has(row.ref.id)}));
   const visibleRows = currentRows();
   const groups = classificationGroups(visibleRows,display);
@@ -53,14 +53,17 @@ function Graph(view: PluginWorkspacePanelProps & {directory: ReturnType<typeof c
     graph.current = mount(container.current, (ref: AgentRef) => navigation.current?.openAgent({agentId:ref.id,serverId:ref.hostId}), setDetail, colors, (input: Parameters<typeof invokeArchive>[0]) => archiveAction.current(input), {
       edit:(values: Display)=>callbacks.current.edit(values),
       save:()=>callbacks.current.save(), refresh:()=>callbacks.current.refresh(),
-    });
+    }, view.host.id);
     graph.current?.configure(display);
     graph.current?.update(currentRows());
     return () => { graph.current?.dispose(); graph.current = undefined; };
   }, [colors, view.host.id]);
   useEffect(() => { graph.current?.configure(display); }, [display]);
   useEffect(() => { graph.current?.update(currentRows()); }, [view.host.id, listed, view.waiting]);
-  useEffect(() => { graph.current?.highlight(hoveredGroup === null ? null : groups.find(g => g.id === hoveredGroup)?.ids || []); }, [hoveredGroup, view.host.id, colors, listed, display]);
+  useEffect(() => {
+    const ids = groups.find(g => g.id === hoveredGroup)?.ids;
+    graph.current?.highlight(ids?.length ? ids : null);
+  }, [hoveredGroup, view.host.id, colors, listed, display]);
   const questionBadge = <QuestionBadge count={view.waiting.size} onPress={() => {
     const first = view.waiting.keys().next().value;
     if (first && view.waiting.size === 1 && view.navigation) {
@@ -74,28 +77,24 @@ function Graph(view: PluginWorkspacePanelProps & {directory: ReturnType<typeof c
       <Text style={{color:colors.foreground,padding:9}}>{row.waiting && "❗ "}{row.name}</Text>
     </Pressable>)}</ScrollView>;
   return <View style={{flex:1,minHeight:160,backgroundColor:colors.surface0}}>
-    <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6,paddingHorizontal:12,paddingVertical:8,borderBottomWidth:1,borderBottomColor:colors.border}}>
-      <Text style={{color:colors.foreground,fontSize:13,fontWeight:'600'}}>{ui.graph}</Text>
-      <View style={{flexDirection:'row',alignItems:'center',gap:3}}>
-        {groups.filter(group => group.id === 'running' || group.id === 'unread').map(group => {
-          const chipColor = group.id === 'unread' && group.ids.length ? '#3589E8' : colors.foreground;
-          const emphasized = hoveredGroup === group.id || group.ids.length > 0;
-          return <Pressable key={group.id}
-            onHoverIn={() => setHoveredGroup(group.id)} onHoverOut={() => setHoveredGroup(null)}
-            accessibilityLabel={ui.groupCount(group.label,group.ids.length)}
-            style={{paddingHorizontal:5,paddingVertical:3,borderRadius:5,opacity:group.ids.length ? 1 : .4,backgroundColor:hoveredGroup===group.id ? colors.surface2 : 'transparent'}}>
-            <Text style={{fontSize:11,color:chipColor,fontWeight:emphasized ? '600' : '400'}}>{group.label} {group.ids.length}</Text>
-          </Pressable>;
-        })}
-      </View>
-    </View>
     <View ref={container} style={{flex:1,minHeight:100,overflow:'hidden'}}/>
+    <View style={{position:'absolute',top:8,left:8,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:colors.surface0}}>
+      {groups.filter(group => group.ids.length > 0 && (group.id === 'running' || group.id === 'unread')).map(group => {
+        const chipColor = group.id === 'unread' ? '#3589E8' : colors.foreground;
+        return <Pressable key={group.id}
+          onHoverIn={() => setHoveredGroup(group.id)} onHoverOut={() => setHoveredGroup(null)}
+          accessibilityLabel={ui.groupCount(group.label,group.ids.length)}
+          style={{paddingHorizontal:5,paddingVertical:3,borderRadius:5,backgroundColor:hoveredGroup===group.id ? colors.surface2 : 'transparent'}}>
+          <Text style={{fontSize:13,color:chipColor,fontWeight:'600'}}>{group.label} {group.ids.length}</Text>
+        </Pressable>;
+      })}
+    </View>
     {detail && <View pointerEvents="none" style={{position:'absolute',bottom:12,left:12,right:12,maxWidth:390,padding:10,gap:5,borderRadius:8,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface1}}>
       <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
         <Text numberOfLines={1} style={{flex:1,fontSize:13,fontWeight:'600',color:colors.foreground}}>{detail.name}</Text>
         <Text style={{fontSize:11,color:colors.foregroundMuted,backgroundColor:colors.surface2,paddingHorizontal:6,paddingVertical:3,borderRadius:5}}>{detail.role} · {detail.status}</Text>
       </View>
-      <Text numberOfLines={1} style={{fontSize:12,color:colors.foregroundMuted}}>{detail.model || ui.unknownModel} · {detail.workspace.split(/[\\/]/).filter(Boolean).pop()} · {detail.updated}</Text>
+      <Text numberOfLines={1} style={{fontSize:12,color:colors.foregroundMuted}}>{detail.model ? detail.model + ' · ' + detail.tier : ui.unknownModel} · {detail.workspace.split(/[\\/]/).filter(Boolean).pop()} · {detail.updated}</Text>
     </View>}
   </View>;
 }

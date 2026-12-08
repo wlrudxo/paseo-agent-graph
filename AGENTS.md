@@ -2,7 +2,7 @@
 
 `index.client.tsx` connects the Paseo panel to the graph in `client/`. `index.server.ts` registers settings and archive actions. Shared settings, actions and profiles live in `shared/`; archive checks live in `server/archive.ts`.
 
-For a change on one host, start in the graph's gear panel. **Save** writes the `display` document to Paseo host settings (`shared/settings.ts`). Saved panel values take precedence over installation overrides in `shared/profile.js`, which re-exports the public defaults from `shared/default-profile.js`. When overriding an object, spread its defaults before changing individual keys. Node positions stay in browser storage.
+For a change on one host, start in the graph's gear panel. **Save** writes the `display` document to Paseo host settings (`shared/settings.ts`). Saved panel values take precedence over installation overrides in `shared/profile.js`, which re-exports the public defaults from `shared/default-profile.js`. When overriding an object, spread its defaults before changing individual keys. Node positions and camera settings share a host-specific browser storage key.
 
 | Request | Where to change it |
 | --- | --- |

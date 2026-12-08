@@ -1,10 +1,12 @@
+import {viewStore, sameTopology} from './shared-view.js';
+import {widthGuide} from './width-guide.js';
 import { Platform } from 'react-native';
 import { createNodeMenu } from './menu.js';
 import {settingsPanel, defaults, forceDefaults} from './settings-panel.js';
 import {ui, protectedId, protectedTitle} from '../shared/profile.js';
 import { runningColor } from './colors';
-import { smartLabel, withUnread, connectNodes, stateLabel } from './presentation.js';
-import { renderNode, questionBadgeGeometry, nodeRole, nodeState, labelOuterRadius } from './nodes.js';
+import { modelStyle, smartLabel, withUnread, connectNodes, stateLabel } from './presentation.js';
+import { renderNode, positionUnreadDot, questionBadgeGeometry, nodeRole, nodeState, labelOuterRadius } from './nodes.js';
 import { createSimulation, configure } from './physics.js';
 function graphLayout(agents, previous, width=520, height=850, settings=defaults) {
   const sorted = [...agents].sort((a,b)=>a.id.localeCompare(b.id));
@@ -20,7 +22,8 @@ function graphLayout(agents, previous, width=520, height=850, settings=defaults)
   const {index, links}=connectNodes(nodes);
   for(const n of nodes){
     const role=nodeRole(n.agent,settings),base=4+2*Math.pow(n.neighbors.size,.76);
-    n.radius=Math.min(24,role==='featured'?Math.max(13,base):role==='branch'?Math.max(7.6,base):base);
+    n.baseRadius=Math.min(24,role==='featured'?Math.max(13,base):role==='branch'?Math.max(7.6,base):base);
+    n.radius=1.7*n.baseRadius;
   }
   const children=new Map(nodes.map(n=>[n,[]]));
   for(const {source,target} of links)children.get(source).push(target);
@@ -65,13 +68,6 @@ function graphLayout(agents, previous, width=520, height=850, settings=defaults)
     n.anchorX=Math.cos(angle)*(radius+300);n.anchorY=Math.sin(angle)*(radius+300);
     if(!old.has(n.agent.id)){n.x=n.anchorX;n.y=n.anchorY}
   });
-  if(nodes.length && width>0 && height>0){
-    const extentX=Math.max(...nodes.map(n=>n.anchorX))-Math.min(...nodes.map(n=>n.anchorX))+80;
-    const extentY=Math.max(...nodes.map(n=>n.anchorY))-Math.min(...nodes.map(n=>n.anchorY))+80;
-    const scale=.85*Math.min(width/extentX,height/extentY);
-    const boost=scale>0 && 6*scale<4.5 ? Math.min(1.8,4.5/(6*scale)) : 1;
-    if(boost>1)for(const n of nodes)n.radius*=boost;
-  }
   if(nodes.length){
     const left=Math.min(...nodes.map(n=>n.x-24)),right=Math.max(...nodes.map(n=>n.x+24));
     const top=Math.min(...nodes.map(n=>n.y-24)),bottom=Math.max(...nodes.map(n=>n.y+38));
@@ -94,7 +90,7 @@ function formatTime(value){
   if(Number.isNaN(+date))return '';
   return (date.getMonth()+1)+'/'+date.getDate()+'('+ui.weekdays[date.getDay()]+') '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
 }
-export function mount(container,open,details,colors,archive,actions={refresh:async()=>{},save:async()=>false,edit:(_values)=>{}}){
+export function mount(container,open,details,colors,archive,actions={refresh:async()=>{},save:async()=>false,edit:(_values)=>{}}, host=''){
   if(Platform.OS!=='web')return;
   container.classList.add('paseo-force');
   container.style.setProperty('--graph-ink',colors.foreground);
@@ -111,12 +107,11 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
   container.style.setProperty('--graph-label-focus',light?'#1D4ED8':'#ABC2FF');
   container.style.setProperty('--graph-label-neighbor',light?'#1E3A8A':'#BDD0FF');
   const style=document.createElement('style');
-  style.textContent=".paseo-force svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:default}.paseo-force svg:active{cursor:default}.paseo-force .edge{stroke:var(--graph-edge);stroke-width:.9;stroke-linecap:round}.paseo-force .edge.trunk{stroke:var(--graph-edge-trunk);stroke-width:1.25}.paseo-force .node .orbit{fill:none;stroke-width:1.55;stroke-linecap:round;stroke-dasharray:58 42;animation:paseo-graph-spin .75s linear infinite;transform-box:fill-box;transform-origin:center}.paseo-force .node-label{paint-order:stroke;stroke:var(--graph-bg);stroke-width:3.6px;stroke-linejoin:round;pointer-events:none;fill:var(--graph-ink);font:12px Pretendard,\"Segoe UI\",\"Malgun Gothic\",sans-serif}.paseo-force .node-label.role-featured{font-weight:600;fill:var(--graph-ink-featured)}.paseo-force .node-label.role-branch{font-weight:500;fill:var(--graph-ink-branch)}.paseo-force .node-label.role-leaf{font-weight:400;fill:var(--graph-ink-leaf)}.paseo-force .node{cursor:default;outline:none}.paseo-force .node:focus{outline:none}.paseo-force .node:active{cursor:default}.paseo-force .node.faded{opacity:.42}.paseo-force .edge.faded{opacity:.28}.paseo-force .edge.nearby{stroke:var(--graph-cobalt);stroke-width:2.35;opacity:.95}.paseo-force .node-label.nearby{font-weight:650;fill:var(--graph-label-neighbor)}.paseo-force .node-label.focal{font-weight:700;fill:var(--graph-label-focus)}.paseo-force .node-label.faded{opacity:.42}";
+  style.textContent=".paseo-force svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:default}.paseo-force svg:active{cursor:default}.paseo-force .edge{stroke:var(--graph-edge);stroke-width:.9;stroke-linecap:round}.paseo-force .edge.trunk{stroke:var(--graph-edge-trunk);stroke-width:1.25}.paseo-force .node .orbit{fill:none;stroke-width:1.55;stroke-linecap:round;stroke-dasharray:58 42;animation:paseo-graph-spin .75s linear infinite;transform-box:fill-box;transform-origin:center}.paseo-force .node-label{paint-order:stroke;stroke:var(--graph-bg);stroke-width:3.6px;stroke-linejoin:round;pointer-events:none;fill:var(--graph-ink);font:12px Pretendard,\"Segoe UI\",\"Malgun Gothic\",sans-serif}.paseo-force .node-label.role-featured{font-weight:700;fill:var(--graph-ink-featured)}.paseo-force .node-label.role-branch{font-weight:600;fill:var(--graph-ink-branch)}.paseo-force .node-label.role-leaf{font-weight:400;fill:var(--graph-ink-leaf)}.paseo-force .node{cursor:default;outline:none}.paseo-force .node:focus{outline:none}.paseo-force .node:active{cursor:default}.paseo-force .node.faded{opacity:.42}.paseo-force .edge.faded{opacity:.28}.paseo-force .edge.nearby{stroke:var(--graph-cobalt);stroke-width:2.35;opacity:.95}.paseo-force .node-label.nearby{font-weight:650;fill:var(--graph-label-neighbor)}.paseo-force .node-label.focal{font-weight:700;fill:var(--graph-label-focus)}.paseo-force .node-label.faded{opacity:.42}";
   style.textContent+='.paseo-force .hover-aura{display:none}.paseo-force .node.nearby .hover-aura{display:block;fill:var(--graph-cobalt);opacity:.16}.paseo-force .node.focal .hover-aura{opacity:.20}';
   style.textContent+='@keyframes paseo-graph-spin{to{transform:rotate(360deg)}}.paseo-force.paused .node.running .orbit{animation-play-state:paused}.paseo-force button:hover,.paseo-force summary:hover{background:var(--graph-hover)!important}.paseo-force summary{list-style:none}';
   container.style.setProperty('--graph-hover',colors.surface2 || '#88888822');
   function visibility(){container.classList.toggle('paused',document.hidden || container.clientWidth<=0 || container.clientHeight<=0)}
-  document.addEventListener('visibilitychange',visibility);
   visibility();
   let legacy = {};
   try {
@@ -160,15 +155,34 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
   panel.sync(settings);
   const reset=panel.reset;
   toolbar.append(fitButton,controls);
-  const storageKey='paseo-agent-graph-positions-v4';
-  let saved;
-  try { saved=JSON.parse(localStorage.getItem(storageKey)||'null'); } catch { saved=null; }
-  if(saved && (!saved.nodes?.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)) ||
-    !saved.viewBox?.split(' ').every(v=>Number.isFinite(Number(v)))))saved=null;
-  let pendingRows=null;
+  container.style.setProperty('--graph-match',light ? '#16733d' : '#78dca2');
+  const guide=widthGuide(container,controls);
+  let pendingRows=null, writing=false, moving=false, dragging=false;
+  const store=viewStore(host,()=>{
+    if(writing || dragging)return;
+    if(visible())restore(store.read());
+    else {simulation?.stop();moving=false}
+  });
+  let saved=store.initial();
+  function visible(){return !document.hidden && container.clientWidth>0 && container.clientHeight>0}
   function save(){
     if(!graph)return;
-    localStorage.setItem(storageKey,JSON.stringify({zoom,pan,viewBox:graph.viewBox,nodes:graph.nodes.map(n=>({id:n.agent.id,parent:n.agent.parent,x:n.x,y:n.y}))}));
+    saved={zoom,pan,viewBox:graph.viewBox,nodes:graph.nodes.map(n=>({id:n.agent.id,parent:n.agent.parent,x:n.x,y:n.y}))};
+    writing=true;
+    try {store.write(saved)} finally {writing=false}
+  }
+  function restore(value){
+    if(!value || !graph || !sameTopology(value.nodes,graph.nodes.map(n=>n.agent)))return;
+    const byId=new Map(value.nodes.map(n=>[n.id,n]));
+    simulation?.alphaTarget(0).stop();moving=false;
+    cancelAnimationFrame(fitAnimation);fitPending=false;
+    for(const n of graph.nodes){
+      const pos=byId.get(n.agent.id);
+      n.x=pos.x;n.y=pos.y;n.vx=0;n.vy=0;
+    }
+    saved=value;zoom=value.zoom;pan=value.pan;graph.viewBox=value.viewBox;
+    frame.ownerSVGElement.setAttribute('viewBox',graph.viewBox);
+    repaint();camera();
   }
   const hideTip=()=>details(null);
   const nodeMenu=createNodeMenu(container,open,archive,ids=>{
@@ -176,13 +190,13 @@ export function mount(container,open,details,colors,archive,actions={refresh:asy
     controller.update(graph.nodes.map(n=>n.agent).filter(a=>!archivedIds.has(a.ref.id)));
   });
 let fitPending=!saved,graph,zoom=saved?.zoom || 1,pan=saved?.pan || {x:0,y:0},frame,simulation,resize,fitAnimation=0;
-let updateLabels=()=>{},updateMetadata=()=>{},highlightedIds=null;
+let repaint=()=>{},updateLabels=()=>{},updateMetadata=()=>{},highlightedIds=null;
 function camera(){
   if(frame)frame.setAttribute('transform','translate('+pan.x+' '+pan.y+') scale('+zoom+')');
   updateLabels();
 }
 function drawGraph(mobile) {
-  simulation?.stop();cancelAnimationFrame(fitAnimation);
+  moving=false;dragging=false;simulation?.stop();cancelAnimationFrame(fitAnimation);
   hideTip();nodeMenu.close();
   container.querySelector(':scope > svg')?.remove();
   const canvas=svgEl('svg',{viewBox:graph.viewBox,role:'group','aria-label':ui.graphDescription});
@@ -215,7 +229,7 @@ function drawGraph(mobile) {
   function showDetails(node) {
     const agent=node.agent;
     details({name:agent.name,role:settings[nodeRole(node.agent,settings)],status:stateLabel(agent.status),
-      model:agent.model,workspace:agent.workspace,updated:formatTime(agent.updated)});
+      model:agent.model,tier:ui.tiers[modelStyle(agent.model, agent.provider).tier],workspace:agent.workspace,updated:formatTime(agent.updated)});
   }
   const views=graph.nodes.map(n=>{
     const a=n.agent,status=a.status.toLowerCase();
@@ -256,6 +270,7 @@ function drawGraph(mobile) {
         const {size,offset}=questionBadgeGeometry(n.radius,scale);
         glyph.querySelector('.question-badge').setAttribute('transform',`translate(${offset},${offset}) scale(${size/10})`);
       }
+      if(nodeState(n.agent)==='unread')positionUnreadDot(glyph.querySelector('.unread-dot'),n,scale);
       const role=nodeRole(n.agent,settings);
       const focal=highlightedIds ? highlightedIds.has(n.agent.id) : hovered===n;
       const nearby=highlightedIds ? focal : hovered===n || hovered?.neighbors.has(n);
@@ -269,10 +284,10 @@ function drawGraph(mobile) {
       label.classList.toggle('nearby',!!nearby);
       label.classList.toggle('focal',focal);
       label.classList.toggle('faded',active && !nearby);
-      const targetPx=role==='featured'?13.8:role==='branch'?12.2:11;
-      label.style.fontSize=(targetPx/scale)+'px';
+      const targetPx=role==='featured'?17:role==='branch'?15:13;
+      label.style.fontSize=Math.max(targetPx,targetPx/scale)+'px';
       label.style.strokeWidth=(2/scale)+'px';
-      label.style.display=nearby || role==='featured' || (role==='branch' && scale>=.42) || n.neighbors.size>=3 || scale>=1.05/(1+.055*n.neighbors.size)?'':'none';
+      label.style.display=nearby || role!=='leaf' || n.agent.waiting || nodeState(n.agent)!=='idle' || n.neighbors.size>=3 || scale>=1.05/(1+.055*n.neighbors.size)?'':'none';
       if(label.style.display!=='none'){
         label.setAttribute('x',0);
         label.setAttribute('y',0);
@@ -310,7 +325,9 @@ function drawGraph(mobile) {
     }
     for(const {n,el,label} of views){const transform='translate('+n.x+' '+n.y+')';el.setAttribute('transform',transform);label.setAttribute('transform',transform);}
   }
+  repaint=paint;
   function finish(){
+      moving=false;
       updateLabels();
       if(fitPending && graph.nodes.length){
         const {x:left,y:top,width,height}=frame.getBBox();
@@ -322,10 +339,10 @@ function drawGraph(mobile) {
       save();
   }
   simulation=createSimulation(graph,settings).on('tick',paint).on('end',finish);
-  const wake=()=>simulation.alpha(.35).restart();
+  const wake=()=>{moving=true;simulation.alpha(.35).restart()};
   settle=()=>{configure(simulation,graph,settings);wake()};
   reset.onclick=()=>{
-    localStorage.removeItem(storageKey);saved=null;fitPending=true;
+    saved=null;fitPending=true;
     graph=graphLayout(graph.nodes.map(n=>n.agent),null,container.clientWidth,container.clientHeight,settings);zoom=1;pan={x:0,y:0};
     drawGraph(new Set(graph.nodes.map(n=>n.agent.id)));
   };
@@ -344,14 +361,15 @@ function drawGraph(mobile) {
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();hideTip();fitPending=false;cancelAnimationFrame(fitAnimation);
     const p=point(e),next=Math.max(.35,Math.min(10,zoom*Math.exp(-Math.sign(e.deltaY)*.18)));
-    pan={x:p.x-(p.x-pan.x)*next/zoom,y:p.y-(p.y-pan.y)*next/zoom};zoom=next;camera();save();
+    pan={x:p.x-(p.x-pan.x)*next/zoom,y:p.y-(p.y-pan.y)*next/zoom};zoom=next;camera();if(!dragging)save();else drag.moved=true;
   },{passive:false});
   canvas.onpointerdown=e=>{
     if(e.button!==0 || drag)return;
 
     cancelAnimationFrame(fitAnimation);
     const node=hit(e);
-    if(node){node.fx=node.x;node.fy=node.y;simulation.alphaTarget(.3).restart()}
+    dragging=true;
+    if(node){moving=true;node.fx=node.x;node.fy=node.y;simulation.alphaTarget(.3).restart()}
     drag={x:e.clientX,y:e.clientY,moved:false,id:e.pointerId,node,point:point(e),start:node?{x:node.x,y:node.y}:{...pan}};
     hovered=null;hideTip();updateLabels();canvas.setPointerCapture(e.pointerId);
   };
@@ -371,7 +389,11 @@ function drawGraph(mobile) {
     }else{pan={x:drag.start.x+dx,y:drag.start.y+dy};camera()}
   };
   canvas.onpointerup=e=>{if(drag?.id===e.pointerId && drag.node && !drag.moved)open(drag.node.agent.ref)};
-  canvas.onlostpointercapture=()=>{if(drag?.node){drag.node.fx=null;drag.node.fy=null;simulation.alphaTarget(0)}drag=null};
+  canvas.onlostpointercapture=()=>{
+    if(drag?.node){drag.node.fx=null;drag.node.fy=null;simulation.alphaTarget(0)}
+    if(drag?.moved)save();
+    drag=null;dragging=false;
+  };
   container.insertBefore(canvas,toolbar);camera();paint();
 
   if(mobile?.size && views.length)wake();
@@ -390,50 +412,61 @@ function drawGraph(mobile) {
         graph=graphLayout(prior.nodes.map(n=>n.agent),prior,container.clientWidth,container.clientHeight,settings);
         graph.viewBox=prior.viewBox;
         drawGraph();
-        if(forceChanged) settle();
+        if(forceChanged && visible()) settle();
       }
     },
     highlight(ids){highlightedIds=ids===null ? null : new Set(ids);if(ids!==null)hideTip();updateLabels()},
     update(rows){
-      if(container.clientWidth<=0 || container.clientHeight<=0){pendingRows=rows;return}
+      if(!visible()){pendingRows=rows;return}
       pendingRows=null;
       if(!rows.length && !graph)return;
-      const prior=graph || (saved && {viewBox:saved.viewBox,nodes:saved.nodes.map(n=>({...n,agent:{id:n.id,parent:n.parent}}))});
-      const before=new Map(prior?.nodes.map(n=>[n.agent.id,n]) || []);
+      const current=new Map(graph?.nodes.map(n=>[n.agent.id,n]) || []);
       rows=withUnread(rows);
-      if(graph && graph.nodes.length===rows.length && rows.every(a=>before.has(a.id)&&before.get(a.id).agent.parent===a.parent &&
-          nodeRole(before.get(a.id).agent,settings)===nodeRole(a,settings))){
-        const byId=new Map(rows.map(a=>[a.id,a]));
-        for(const n of graph.nodes)n.agent=byId.get(n.agent.id);
+      if(graph && current.size===rows.length && rows.every(a=>{
+        const old=current.get(a.id)?.agent;
+        return old && old.parent===a.parent && nodeRole(old,settings)===nodeRole(a,settings);
+      })){
+        for(const a of rows)current.get(a.id).agent=a;
         updateMetadata();
         return;
       }
+      const latest=store.read() || saved;
+      const exact=sameTopology(latest?.nodes,rows);
+      const prior=graph || (latest && {viewBox:latest.viewBox,nodes:latest.nodes.map(n=>({...n,agent:n}))});
+      if(!graph && latest){zoom=latest.zoom;pan=latest.pan;fitPending=false}
+      const before=new Map(prior?.nodes.map(n=>[n.agent.id,n]) || []);
       const remaining=new Set(rows.map(a=>a.id));
       const removed=[...before.keys()].some(id=>!remaining.has(id));
       const mobile=new Set(removed ? remaining : []);
       for(const a of rows){
         const old=before.get(a.id);
-        if(!old || old.agent.parent!==a.parent)mobile.add(a.id);
+        if(!old)mobile.add(a.id);
       }
       graph=graphLayout(rows,prior,container.clientWidth,container.clientHeight,settings);
       if(prior)graph.viewBox=prior.viewBox;
-      drawGraph(mobile);
-      save();
+      drawGraph(exact ? null : mobile);
+      if(exact)restore(latest);
+      else save();
     },
-    dispose(){nodeMenu.dispose();document.removeEventListener('visibilitychange',visibility);pendingRows=null;save();simulation?.stop();cancelAnimationFrame(fitAnimation);resize?.disconnect();container.replaceChildren()}
+    dispose(){if(moving && !dragging)save();store.dispose();guide.dispose();nodeMenu.dispose();document.removeEventListener('visibilitychange',onVisibility);pendingRows=null;simulation?.stop();cancelAnimationFrame(fitAnimation);resize?.disconnect();container.replaceChildren()}
   };
-  let resumeSimulation=false;
-  resize=new ResizeObserver(()=>{
+  let wasVisible=visible();
+  function onVisibility(){
     visibility();
-    if(container.clientWidth<=0 || container.clientHeight<=0){
-      resumeSimulation ||= !!simulation && simulation.alpha()>simulation.alphaMin();
-      simulation?.alphaTarget(0).stop();
-      for(const n of graph?.nodes || []){n.fx=null;n.fy=null}
-      return;
+    const shown=visible();
+    if(!shown && wasVisible){
+      if(moving && !dragging)save();
+      simulation?.alphaTarget(0).stop();moving=false;
+      cancelAnimationFrame(fitAnimation);
     }
-    if(pendingRows)controller.update(pendingRows);
-    else updateLabels();
-    if(resumeSimulation){simulation?.restart();resumeSimulation=false;}
+    if(shown && !wasVisible)restore(store.read());
+    wasVisible=shown;
+    if(shown && pendingRows)controller.update(pendingRows);
+  }
+  document.addEventListener('visibilitychange',onVisibility);
+  resize=new ResizeObserver(()=>{
+    onVisibility();guide.resize();
+    if(visible())updateLabels();
   });
   resize.observe(container);
   container.append(style,toolbar);

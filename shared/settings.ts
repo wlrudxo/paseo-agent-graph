@@ -14,7 +14,7 @@ export const graphSettings = defineSettings({
     colored: z.boolean().default(d.colored),
     claude: color.default(d.claude), gpt: color.default(d.gpt),
     gemini: color.default(d.gemini), other: color.default(d.other),
-    center: z.number().min(0).max(4).optional(), repulsion: z.number().min(.1).max(4).optional(),
+    center: z.number().min(0).max(4).optional(), repulsionV2: z.number().min(.1).max(4).optional(),
     link: z.number().min(.1).max(3).optional(), distance: z.number().min(30).max(240).optional(),
   }),
 });
